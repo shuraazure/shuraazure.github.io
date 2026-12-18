@@ -234,8 +234,8 @@ export function CrackVortexCanvas({ progress }: CrackVortexCanvasProps) {
                 key={m.label}
                 style={{
                   position: 'absolute',
-                  left: `calc(50% + ${m.x * (70 + local * 60)}vw)`,
-                  top: `calc(50% + ${m.y * (70 + local * 55)}vh)`,
+                  left: `clamp(110px, calc(50% + ${m.x * (64 + local * 48)}vw), calc(100% - 130px))`,
+                  top: `clamp(96px, calc(50% + ${m.y * (54 + local * 40)}vh), calc(100% - 148px))`,
                   transform: `translate(-50%, -50%) scale(${scale})`,
                   opacity,
                   textAlign: 'center',

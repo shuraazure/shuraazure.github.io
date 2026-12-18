@@ -405,7 +405,8 @@ export function CreativePage() {
             className="hero-wordmark"
             style={{
               margin: 0,
-              fontSize: 'clamp(3.2rem, 10.6vw, 152px)',
+              fontSize: 'clamp(2.8rem, 8.9vw, 128px)',
+              letterSpacing: '0.015em',
               textAlign: 'center',
             }}
           >
@@ -466,11 +467,14 @@ export function CreativePage() {
               className="blended-dark-art"
               style={{
                 height: '100%',
-                maxHeight: '420px',
+                maxHeight: '410px',
                 width: 'auto',
                 maxWidth: '100%',
                 objectFit: 'contain',
                 transition: 'transform 0.35s ease',
+                maskImage: 'radial-gradient(ellipse 68% 72% at 50% 54%, #000 56%, transparent 98%)',
+                WebkitMaskImage:
+                  'radial-gradient(ellipse 68% 72% at 50% 54%, #000 56%, transparent 98%)',
               }}
             />
             <span
@@ -492,7 +496,7 @@ export function CreativePage() {
             <span
               style={{
                 position: 'absolute',
-                bottom: '14px',
+                top: '14px',
                 left: '20px',
                 fontSize: '9px',
                 letterSpacing: '0.14em',
@@ -629,17 +633,21 @@ export function CreativePage() {
               src="/art/crt-tv.jpg"
               alt="Vintage portable CRT television"
               style={{
-                width: 'min(82vw, 960px)',
-                maxHeight: '72vh',
+                width: 'min(80vw, 920px)',
+                maxHeight: '64vh',
                 objectFit: 'contain',
                 display: 'block',
+                maskImage: 'radial-gradient(ellipse 80% 80% at 50% 50%, #000 68%, transparent 100%)',
+                WebkitMaskImage:
+                  'radial-gradient(ellipse 80% 80% at 50% 50%, #000 68%, transparent 100%)',
               }}
             />
             <button
               type="button"
               onClick={skipTvIntro}
               style={{
-                marginTop: '14px',
+                marginTop: '18px',
+                marginBottom: '26px',
                 background: 'rgba(13, 13, 15, 0.85)',
                 border: '1px solid rgba(216,177,109,0.5)',
                 color: '#d8b16d',
@@ -687,7 +695,7 @@ export function CreativePage() {
             <div
               style={{
                 position: 'absolute',
-                top: '44px',
+                top: '58px',
                 left: '34px',
                 right: '34px',
                 display: 'flex',
@@ -728,7 +736,7 @@ export function CreativePage() {
               style={{
                 position: 'absolute',
                 right: 'clamp(28px, 6vw, 84px)',
-                top: '22%',
+                top: '30%',
                 maxWidth: '470px',
                 textAlign: 'right',
               }}
@@ -1034,7 +1042,7 @@ export function CreativePage() {
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
-          padding: '80px 24px 64px',
+          padding: '112px 24px 72px',
           position: 'relative',
           overflow: 'hidden',
         }}
@@ -1061,11 +1069,11 @@ export function CreativePage() {
             zIndex: 3,
             textAlign: 'center',
             fontFamily: 'var(--font-serif)',
-            fontSize: 'clamp(28px, 4.6vw, 58px)',
+            fontSize: 'clamp(28px, 4.4vw, 54px)',
             lineHeight: 1.12,
             color: '#f5efe2',
             maxWidth: '780px',
-            margin: '0 0 180px 0',
+            margin: '0 0 158px 0',
           }}
         >
           and while making all of this, I started{' '}

@@ -1,12 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 
-const BAYER_4X4 = [
-  [0, 8, 2, 10],
-  [12, 4, 14, 6],
-  [3, 11, 1, 9],
-  [15, 7, 13, 5],
-];
-
 export function DitherBeamCanvas() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [overdrive, setOverdrive] = useState(false);
@@ -17,74 +10,115 @@ export function DitherBeamCanvas() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const W = 280;
-    const H = 130;
-    canvas.width = W;
-    canvas.height = H;
-
     let raf = 0;
     let t = 0;
 
+    const resize = () => {
+      canvas.width = canvas.clientWidth || 1440;
+      canvas.height = canvas.clientHeight || 900;
+    };
+    resize();
+    window.addEventListener('resize', resize);
+
     const draw = () => {
       raf = requestAnimationFrame(draw);
-      t += overdrive ? 0.14 : 0.06;
+      t += overdrive ? 0.08 : 0.025;
 
-      const img = ctx.createImageData(W, H);
-      const data = img.data;
-      const beamCenterY = H * 0.52;
-      const power = overdrive ? 1.45 : 1.0;
+      const W = canvas.width;
+      const H = canvas.height;
+      const cy = H * 0.52;
+      const focusX = W * 0.44;
+      const targetX = W * 0.8;
 
-      for (let y = 0; y < H; y += 1) {
-        for (let x = 0; x < W; x += 1) {
-          const idx = (y * W + x) * 4;
-          const bayer = BAYER_4X4[y & 3][x & 3] / 16.0;
+      ctx.fillStyle = '#060709';
+      ctx.fillRect(0, 0, W, H);
 
-          // Core energy beam wave traveling left-to-right from emitter core
-          const dx = Math.max(0, x - 34);
-          const wave = Math.sin(dx * 0.09 - t * 2.5) * (3 + dx * 0.035) * power;
-          const distY = Math.abs(y - (beamCenterY + wave));
-          const spread = x < 34 ? 22 : 10 + (dx / W) * 28 * power;
-          const core = Math.max(0, 1 - distY / spread);
+      // Subtle atmospheric aura around convergence point & target
+      const aura = ctx.createRadialGradient(focusX, cy, 4, focusX, cy, 240);
+      aura.addColorStop(0, overdrive ? 'rgba(216, 177, 109, 0.34)' : 'rgba(196, 217, 160, 0.22)');
+      aura.addColorStop(1, 'rgba(6, 7, 9, 0)');
+      ctx.fillStyle = aura;
+      ctx.fillRect(0, 0, W, H);
 
-          // Emitter orb on left
-          const orbDist = Math.hypot(x - 32, y - beamCenterY);
-          const orb = Math.max(0, 1 - orbDist / (18 * power));
+      // 24 ultra-thin hairline rays converging from left edge into focal point
+      const rayCount = 24;
+      for (let i = 0; i < rayCount; i += 1) {
+        const frac = i / (rayCount - 1) - 0.5;
+        const startY = cy + frac * H * 0.82;
+        const wobble = Math.sin(t * 1.4 + i * 0.6) * (overdrive ? 12 : 4);
+        const midX = focusX * 0.55;
+        const midY = startY * 0.52 + cy * 0.48 + wobble;
 
-          const energy = Math.min(1, core * (x > 26 ? 0.95 : 0.15) + orb * 1.15);
-          const dithered = energy + (bayer - 0.5) * 0.35;
+        ctx.beginPath();
+        ctx.moveTo(0, startY);
+        ctx.quadraticCurveTo(midX, midY, focusX, cy);
+        ctx.strokeStyle =
+          i % 4 === 0
+            ? `rgba(216, 177, 109, ${overdrive ? 0.45 : 0.26})`
+            : `rgba(196, 217, 160, ${overdrive ? 0.4 : 0.2})`;
+        ctx.lineWidth = 0.85;
+        ctx.stroke();
 
-          if (dithered > 0.72) {
-            // Core white-cyan
-            data[idx] = 225;
-            data[idx + 1] = 250;
-            data[idx + 2] = 255;
-            data[idx + 3] = 255;
-          } else if (dithered > 0.44) {
-            // Cyan-blue plasma
-            data[idx] = 56;
-            data[idx + 1] = 189;
-            data[idx + 2] = 248;
-            data[idx + 3] = 255;
-          } else if (dithered > 0.24) {
-            // Warm gold flare
-            data[idx] = 242;
-            data[idx + 1] = 183;
-            data[idx + 2] = 5;
-            data[idx + 3] = 230;
-          } else {
-            // Deep CRT scope background
-            data[idx] = 10;
-            data[idx + 1] = 11;
-            data[idx + 2] = 15;
-            data[idx + 3] = 255;
-          }
+        // Traveling signal photon pulse along every other ray
+        if (i % 2 === 0) {
+          const p = (t * 0.38 + i * 0.13) % 1;
+          const omt = 1 - p;
+          const px = 2 * omt * p * midX + p * p * focusX;
+          const py = omt * omt * startY + 2 * omt * p * midY + p * p * cy;
+          ctx.fillStyle = overdrive ? '#ffd966' : '#c4d9a0';
+          ctx.beginPath();
+          ctx.arc(px, py, 1.5, 0, Math.PI * 2);
+          ctx.fill();
         }
       }
-      ctx.putImageData(img, 0, 0);
+
+      // Single razor-sharp horizontal phosphor beam from focusX -> targetX
+      ctx.save();
+      ctx.shadowColor = overdrive ? '#ffd966' : '#c4d9a0';
+      ctx.shadowBlur = overdrive ? 24 : 14;
+      ctx.beginPath();
+      ctx.moveTo(focusX, cy);
+      ctx.lineTo(targetX, cy);
+      ctx.strokeStyle = overdrive ? '#fff3c4' : '#e4f2cf';
+      ctx.lineWidth = overdrive ? 2.8 : 1.8;
+      ctx.stroke();
+      ctx.restore();
+
+      // Traveling wave packets along main beam
+      for (let k = 0; k < 4; k += 1) {
+        const bp = (t * (overdrive ? 1.4 : 0.6) + k * 0.25) % 1;
+        const bx = focusX + (targetX - focusX) * bp;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(bx, cy, overdrive ? 3 : 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Focal convergence node
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(focusX, cy, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Clean concentric target ellipses on right
+      [26, 54, 88, 128].forEach((rx, idx) => {
+        const ry = rx * 1.45;
+        ctx.beginPath();
+        ctx.ellipse(targetX, cy, rx * 0.42, ry * 0.65, 0, 0, Math.PI * 2);
+        ctx.strokeStyle =
+          idx === 0
+            ? 'rgba(216, 177, 109, 0.9)'
+            : `rgba(196, 217, 160, ${0.42 - idx * 0.08})`;
+        ctx.lineWidth = idx === 0 ? 1.5 : 0.9;
+        ctx.stroke();
+      });
     };
 
     raf = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', resize);
+    };
   }, [overdrive]);
 
   return (
@@ -94,76 +128,130 @@ export function DitherBeamCanvas() {
       onClick={() => setOverdrive((v) => !v)}
       style={{
         position: 'relative',
-        border: '1px solid var(--hairline)',
-        background: '#0a0b0f',
-        overflow: 'hidden',
+        width: '100%',
+        height: '100%',
+        background: '#060709',
         cursor: 'pointer',
+        overflow: 'hidden',
       }}
     >
       <canvas
         ref={canvasRef}
-        style={{
-          width: '100%',
-          height: '280px',
-          display: 'block',
-          imageRendering: 'pixelated',
-        }}
+        style={{ width: '100%', height: '100%', display: 'block' }}
       />
 
-      {/* Signal Meter Bottom-Left */}
+      {/* Top-Left Minimal Radar Scope & Dot-Matrix Bars */}
       <div
         style={{
           position: 'absolute',
-          left: '16px',
-          bottom: '44px',
-          background: 'rgba(10, 11, 15, 0.85)',
-          border: '1px solid rgba(56, 189, 248, 0.4)',
-          padding: '8px 12px',
-          fontSize: '11px',
+          top: '64px',
+          left: '34px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '14px',
+          pointerEvents: 'none',
         }}
       >
-        <div style={{ color: '#38bdf8', fontWeight: 700, marginBottom: '4px' }}>
-          SIGNAL // {overdrive ? 'OVERDRIVE 250+ TOK/S' : 'STEADY <12MS'}
-        </div>
-        <div
-          style={{
-            width: '160px',
-            height: '8px',
-            background: 'rgba(255,255,255,0.1)',
-            overflow: 'hidden',
-          }}
-        >
-          <div
-            style={{
-              width: overdrive ? '98%' : '82%',
-              height: '100%',
-              background: overdrive
-                ? 'linear-gradient(90deg, #38bdf8, #ffd447)'
-                : '#38bdf8',
-              transition: 'width 0.3s ease',
-            }}
-          />
+        <svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true">
+          <circle cx="23" cy="23" r="20" fill="none" stroke="rgba(196,217,160,0.4)" strokeWidth="1" />
+          <circle cx="23" cy="23" r="11" fill="none" stroke="rgba(196,217,160,0.25)" strokeWidth="1" />
+          <line x1="23" y1="3" x2="23" y2="43" stroke="rgba(196,217,160,0.2)" strokeWidth="1" />
+          <line x1="3" y1="23" x2="43" y2="23" stroke="rgba(196,217,160,0.2)" strokeWidth="1" />
+          <circle cx="30" cy="17" r="2.2" fill="#ffd966" />
+        </svg>
+        <div style={{ fontSize: '9.5px', letterSpacing: '0.16em', color: 'rgba(196,217,160,0.8)' }}>
+          <div>CH 05 // SIGNAL SCOPE</div>
+          <div style={{ color: overdrive ? '#ffd966' : '#4ade80', marginTop: '3px' }}>
+            {overdrive ? 'LOCKED · 250+ TOK/S' : 'NOMINAL · <12MS P50'}
+          </div>
         </div>
       </div>
 
-      {/* VCR Scrub Bar */}
+      {/* Top-Right Quiet Prose */}
       <div
         style={{
           position: 'absolute',
-          insetInline: 0,
-          bottom: 0,
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          padding: '8px 16px',
-          background: 'rgba(0,0,0,0.72)',
-          borderTop: '1px solid rgba(255,255,255,0.12)',
-          fontSize: '11px',
-          letterSpacing: '0.08em',
+          top: '64px',
+          right: '38px',
+          maxWidth: '280px',
+          textAlign: 'right',
+          pointerEvents: 'none',
         }}
       >
-        <span style={{ color: '#eae6df' }}>▶ PLAY · TURN NOISE INTO SIGNAL</span>
-        <span style={{ color: 'var(--amber)' }}>0:07:26 SP</span>
+        <div
+          style={{
+            fontFamily: 'var(--font-serif)',
+            fontStyle: 'italic',
+            fontSize: '26px',
+            lineHeight: 1.15,
+            color: 'rgba(237, 233, 224, 0.9)',
+          }}
+        >
+          and turn raw operational noise into real-time signal.
+        </div>
+        <div style={{ fontSize: '9.5px', color: 'var(--text-muted)', marginTop: '8px', letterSpacing: '0.14em' }}>
+          HOVER OR CLICK TO {overdrive ? 'COOL DOWN' : 'OVERDRIVE'}
+        </div>
+      </div>
+
+      {/* Bottom-Left KI 4-Cell Energy Meter */}
+      <div
+        style={{
+          position: 'absolute',
+          left: '34px',
+          bottom: '76px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '10px',
+          pointerEvents: 'none',
+          fontSize: '10px',
+          letterSpacing: '0.16em',
+          color: '#c4d9a0',
+        }}
+      >
+        <span>KI</span>
+        <div style={{ display: 'flex', gap: '4px' }}>
+          {[0, 1, 2, 3].map((cell) => (
+            <span
+              key={cell}
+              style={{
+                width: '18px',
+                height: '8px',
+                background:
+                  overdrive || cell < 3
+                    ? overdrive
+                      ? '#ffd966'
+                      : '#c4d9a0'
+                    : 'rgba(255,255,255,0.14)',
+                boxShadow:
+                  overdrive && cell === 3 ? '0 0 10px rgba(255,217,102,0.85)' : 'none',
+              }}
+            />
+          ))}
+        </div>
+      </div>
+
+      {/* Bottom-Center VHS Timeline Scrubber */}
+      <div
+        style={{
+          position: 'absolute',
+          left: '50%',
+          bottom: '22px',
+          transform: 'translateX(-50%)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '18px',
+          fontSize: '10px',
+          letterSpacing: '0.16em',
+          color: 'rgba(237, 233, 224, 0.65)',
+          pointerEvents: 'none',
+        }}
+      >
+        <span>▶ PLAY</span>
+        <div style={{ width: '160px', height: '2px', background: 'rgba(255,255,255,0.16)' }}>
+          <div style={{ width: overdrive ? '92%' : '64%', height: '100%', background: '#c4d9a0' }} />
+        </div>
+        <span>0:07:29 SP</span>
       </div>
     </div>
   );

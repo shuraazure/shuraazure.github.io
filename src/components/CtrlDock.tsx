@@ -30,9 +30,9 @@ export function CtrlDock({ soundOn, onToggleSound, onReachOut }: CtrlDockProps) 
     <div
       style={{
         position: 'fixed',
-        left: '16px',
-        bottom: '16px',
-        zIndex: 60,
+        left: '22px',
+        bottom: '20px',
+        zIndex: 82,
         fontFamily: 'var(--font-mono)',
       }}
     >
@@ -40,25 +40,21 @@ export function CtrlDock({ soundOn, onToggleSound, onReachOut }: CtrlDockProps) 
         <div
           style={{
             marginBottom: '8px',
-            width: '235px',
-            background: '#111111',
-            border: '1px solid var(--amber)',
-            boxShadow: '0 14px 36px rgba(0, 0, 0, 0.85)',
-            fontSize: '11px',
+            width: '216px',
+            background: 'rgba(13, 13, 15, 0.94)',
+            backdropFilter: 'blur(10px)',
+            border: '1px solid rgba(216, 177, 109, 0.55)',
+            boxShadow: '0 18px 46px rgba(0, 0, 0, 0.85)',
+            fontSize: '10.5px',
           }}
         >
-          {/* Contact group */}
-          <div style={{ padding: '8px 10px', borderBottom: '1px solid var(--hairline)' }}>
-            <div style={{ color: 'var(--text-muted)', fontSize: '9px', marginBottom: '6px' }}>
+          <div style={{ padding: '9px 11px', borderBottom: '1px solid var(--hairline-soft)' }}>
+            <div style={{ color: 'var(--text-muted)', fontSize: '8.5px', letterSpacing: '0.14em', marginBottom: '5px' }}>
               CONTACT
             </div>
-            <button
-              type="button"
-              onClick={handleCopyEmail}
-              style={menuBtnStyle}
-            >
-              <span>{copied ? 'COPIED EMAIL!' : 'COPY EMAIL'}</span>
-              {copied ? <Check size={12} color="#4ade80" /> : <Copy size={12} />}
+            <button type="button" onClick={handleCopyEmail} style={menuBtnStyle}>
+              <span>{copied ? 'COPIED!' : 'COPY EMAIL'}</span>
+              {copied ? <Check size={12} color="#4ade80" /> : <Copy size={11} />}
             </button>
             <button
               type="button"
@@ -84,36 +80,22 @@ export function CtrlDock({ soundOn, onToggleSound, onReachOut }: CtrlDockProps) 
             </button>
           </div>
 
-          {/* Audio group */}
-          <div style={{ padding: '8px 10px', borderBottom: '1px solid var(--hairline)' }}>
-            <div style={{ color: 'var(--text-muted)', fontSize: '9px', marginBottom: '6px' }}>
+          <div style={{ padding: '9px 11px', borderBottom: '1px solid var(--hairline-soft)' }}>
+            <div style={{ color: 'var(--text-muted)', fontSize: '8.5px', letterSpacing: '0.14em', marginBottom: '5px' }}>
               AUDIO
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                onToggleSound(true);
-              }}
-              style={menuBtnStyle}
-            >
-              <span>TURN SOUND ON</span>
-              {soundOn && <Check size={12} color="#f2b705" />}
+            <button type="button" onClick={() => onToggleSound(true)} style={menuBtnStyle}>
+              <span>SOUND ON</span>
+              {soundOn && <Check size={11} color="#d8b16d" />}
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                onToggleSound(false);
-              }}
-              style={menuBtnStyle}
-            >
-              <span>TURN SOUND OFF</span>
-              {!soundOn && <Check size={12} color="#f2b705" />}
+            <button type="button" onClick={() => onToggleSound(false)} style={menuBtnStyle}>
+              <span>SOUND OFF</span>
+              {!soundOn && <Check size={11} color="#d8b16d" />}
             </button>
           </div>
 
-          {/* Navigate group */}
-          <div style={{ padding: '8px 10px' }}>
-            <div style={{ color: 'var(--text-muted)', fontSize: '9px', marginBottom: '6px' }}>
+          <div style={{ padding: '9px 11px' }}>
+            <div style={{ color: 'var(--text-muted)', fontSize: '8.5px', letterSpacing: '0.14em', marginBottom: '5px' }}>
               NAVIGATE
             </div>
             <button
@@ -160,21 +142,24 @@ export function CtrlDock({ soundOn, onToggleSound, onReachOut }: CtrlDockProps) 
           setOpen((v) => !v);
         }}
         style={{
-          background: open ? 'var(--amber)' : '#141414',
+          height: '34px',
+          minWidth: '92px',
+          background: open ? 'rgba(216, 177, 109, 0.94)' : 'rgba(16, 14, 12, 0.72)',
+          backdropFilter: 'blur(8px)',
           color: open ? '#0d0d0d' : 'var(--amber)',
-          border: '1px solid var(--amber)',
-          padding: '8px 14px',
+          border: '1px solid rgba(216, 177, 109, 0.45)',
+          padding: '0 13px',
           fontWeight: 700,
-          fontSize: '12px',
-          letterSpacing: '0.08em',
+          fontSize: '10.5px',
+          letterSpacing: '0.14em',
           display: 'inline-flex',
           alignItems: 'center',
+          justifyContent: 'space-between',
           gap: '8px',
-          boxShadow: '0 4px 18px rgba(0,0,0,0.65)',
         }}
       >
         <span>CTRL</span>
-        {open ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
+        {open ? <ChevronDown size={13} /> : <ChevronUp size={13} />}
       </button>
     </div>
   );
@@ -187,8 +172,9 @@ const menuBtnStyle: React.CSSProperties = {
   justifyContent: 'space-between',
   background: 'transparent',
   border: 'none',
-  color: '#eae6df',
-  padding: '5px 2px',
-  fontSize: '11px',
+  color: '#ede9e0',
+  padding: '5px 0',
+  fontSize: '10.5px',
+  letterSpacing: '0.06em',
   textAlign: 'left',
 };

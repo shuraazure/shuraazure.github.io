@@ -1,28 +1,36 @@
-/* Core CRT Broadcast & Editorial System Styles */
+/* =========================================================================
+   HR BROADCAST DIVISION — GLOBAL CRT COMPOSITE & EDITORIAL DESIGN SYSTEM
+   ========================================================================= */
 :root {
-  --bg-crt: #0d0d0d;
-  --bg-panel: #141414;
-  --bg-elevated: #1a1a1a;
-  --hairline: rgba(255, 255, 255, 0.14);
-  --hairline-amber: rgba(242, 183, 5, 0.38);
-  --amber: #f2b705;
-  --amber-bright: #ffd447;
+  --bg-crt: #0b0b0c;
+  --bg-panel: #111113;
+  --bg-elevated: #17171a;
+  --hairline: rgba(255, 255, 255, 0.12);
+  --hairline-soft: rgba(255, 255, 255, 0.07);
+  --amber: #d8b16d;
+  --amber-hot: #f2b705;
+  --amber-bright: #ffd966;
   --coral: #e06c50;
   --crimson: #e03e3e;
   --phosphor: #4ade80;
-  --cyan: #38bdf8;
-  --slate-os: #1f3347;
-  --cobalt: #0d3b8c;
-  --violet: #361e5c;
-  --text-main: #eae6df;
-  --text-muted: #9a958d;
+  --phosphor-soft: #c4d9a0;
+  --cyan: #5eead4;
+  --sky: #38bdf8;
+  --slate-os: #1d3043;
+  --cobalt: #1f468c;
+  --violet-hi: #351264;
+  --violet-lo: #120624;
+  --text-main: #ede9e0;
+  --text-muted: #8f8a80;
+
+  /* 4 Deliberate Typographic Voices */
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
   --font-pixel: 'Silkscreen', 'VT323', monospace;
-  --font-arcade: 'Press Start 2P', monospace;
   --font-vt: 'VT323', monospace;
+  --font-serif: 'Instrument Serif', 'Fraunces', Georgia, serif;
+  --font-editorial: 'Fraunces', Georgia, serif;
   --font-sans: 'Space Grotesk', system-ui, sans-serif;
-  --font-serif: 'Fraunces', Georgia, serif;
-  --font-orbitron: 'Orbitron', sans-serif;
+  --font-display-alt: 'Bungee', 'Orbitron', sans-serif;
   --font-devanagari: 'Noto Sans Devanagari', sans-serif;
 }
 
@@ -31,9 +39,17 @@
 }
 
 html {
-  scroll-behavior: smooth;
   background: var(--bg-crt);
   color: var(--text-main);
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 body {
@@ -56,57 +72,101 @@ button {
   cursor: pointer;
 }
 
-/* CRT Global Overlay Effects */
+/* =========================================================================
+   TRUE CRT GLASS COMPOSITE OVERLAYS
+   ========================================================================= */
 .crt-scanlines {
   background: repeating-linear-gradient(
     to bottom,
-    rgba(255, 255, 255, 0) 0px,
-    rgba(255, 255, 255, 0) 2px,
-    rgba(0, 0, 0, 0.28) 3px,
-    rgba(0, 0, 0, 0.28) 4px
+    rgba(0, 0, 0, 0.24) 0px,
+    rgba(0, 0, 0, 0.24) 1px,
+    rgba(255, 255, 255, 0) 1px,
+    rgba(255, 255, 255, 0) 3px
   );
 }
 
-.crt-vignette {
+.crt-aperture-grille {
+  background: repeating-linear-gradient(
+    to right,
+    rgba(255, 0, 0, 0.025) 0px,
+    rgba(0, 255, 0, 0.025) 1px,
+    rgba(0, 120, 255, 0.025) 2px,
+    transparent 3px
+  );
+}
+
+.crt-vignette-deep {
+  box-shadow:
+    inset 0 0 110px 30px rgba(0, 0, 0, 0.88),
+    inset 0 0 28px 6px rgba(0, 0, 0, 0.72);
   background: radial-gradient(
     ellipse at center,
-    rgba(0, 0, 0, 0) 58%,
-    rgba(0, 0, 0, 0.42) 85%,
-    rgba(0, 0, 0, 0.8) 100%
+    rgba(0, 0, 0, 0) 56%,
+    rgba(0, 0, 0, 0.34) 84%,
+    rgba(0, 0, 0, 0.82) 100%
   );
 }
 
-.crt-grain {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 0);
-  background-size: 3px 3px;
-  animation: grainShift 0.25s steps(2) infinite;
+/* Monochrome analog 35mm grain tile shifted in discrete steps */
+.crt-film-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+  mix-blend-mode: overlay;
+  animation: grainSteps 0.35s steps(4) infinite;
 }
 
-@keyframes grainShift {
-  0% { transform: translate(0, 0); }
-  25% { transform: translate(-1px, 1px); }
-  50% { transform: translate(1px, -1px); }
-  75% { transform: translate(-1px, -1px); }
-  100% { transform: translate(0, 0); }
+@keyframes grainSteps {
+  0% { transform: translate(0px, 0px); }
+  25% { transform: translate(-8px, 6px); }
+  50% { transform: translate(6px, -4px); }
+  75% { transform: translate(-4px, -7px); }
+  100% { transform: translate(0px, 0px); }
 }
 
-.pixel-stripes {
-  background: linear-gradient(
-    180deg,
-    #ffd447 0%,
-    #f2b705 45%,
-    #d98d00 100%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+/* =========================================================================
+   CHROMATIC ABERRATION & SCANLINE WORDMARK
+   ========================================================================= */
+.hero-wordmark {
+  font-family: var(--font-pixel);
+  color: #d8b16d;
+  text-shadow:
+    -2px 0 rgba(255, 65, 65, 0.34),
+    2px 0 rgba(56, 220, 255, 0.34),
+    0 0 28px rgba(216, 177, 109, 0.22);
   position: relative;
+  display: inline-block;
+  letter-spacing: 0.03em;
+  line-height: 0.9;
+  white-space: nowrap;
 }
 
+.hero-wordmark::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 3px,
+    rgba(11, 11, 12, 0.38) 3px,
+    rgba(11, 11, 12, 0.38) 5px
+  );
+}
+
+.crt-rgb-text {
+  text-shadow:
+    -1.2px 0 rgba(255, 70, 70, 0.35),
+    1.2px 0 rgba(70, 220, 255, 0.35);
+}
+
+/* =========================================================================
+   TICKER, PULSE & ATMOSPHERE ANIMATIONS
+   ========================================================================= */
 .ticker-track {
   display: flex;
   width: max-content;
-  animation: tickerScroll 34s linear infinite;
+  animation: tickerScroll 40s linear infinite;
 }
 
 .ticker-track:hover {
@@ -120,60 +180,149 @@ button {
 
 @keyframes pulseLive {
   0%, 100% { opacity: 1; }
-  50% { opacity: 0.32; }
+  50% { opacity: 0.28; }
 }
 
 .animate-live {
-  animation: pulseLive 1.2s ease-in-out infinite;
+  animation: pulseLive 1.15s ease-in-out infinite;
 }
 
-@keyframes floatSlow {
+@keyframes pulseSlow {
+  0%, 100% { transform: scale(1); opacity: 0.88; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+
+.animate-bloom {
+  animation: pulseSlow 7s ease-in-out infinite;
+}
+
+@keyframes orbitSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.animate-orbit-slow {
+  animation: orbitSpin 28s linear infinite;
+}
+
+.animate-orbit-rev {
+  animation: orbitSpin 22s linear infinite reverse;
+}
+
+@keyframes verticalStream {
+  0% { transform: translateY(0%); }
+  100% { transform: translateY(-50%); }
+}
+
+.vertical-telemetry {
+  animation: verticalStream 18s linear infinite;
+}
+
+@keyframes floatGentle {
   0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-6px); }
+  50% { transform: translateY(-7px); }
 }
 
 .animate-float {
-  animation: floatSlow 4.5s ease-in-out infinite;
+  animation: floatGentle 4.2s ease-in-out infinite;
 }
 
-@keyframes spinVortex {
-  0% { transform: rotate(0deg) scale(1); }
-  50% { transform: rotate(180deg) scale(1.06); }
-  100% { transform: rotate(360deg) scale(1); }
-}
-
-.animate-vortex {
-  animation: spinVortex 16s linear infinite;
-}
-
-/* Blueprint grid pattern */
-.blueprint-grid {
-  background-color: #0b3578;
+/* =========================================================================
+   SECTION TEXTURES & SURFACES
+   ========================================================================= */
+.blueprint-paper {
+  background-color: #1a3f85;
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.09) 1px, transparent 1px),
+    linear-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.1) 1px, transparent 1px),
     linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
-  background-size: 64px 64px, 64px 64px, 16px 16px, 16px 16px;
+  background-size: 72px 72px, 72px 72px, 18px 18px, 18px 18px;
 }
 
-/* Royal violet fabric grain pattern */
-.violet-canvas {
-  background: radial-gradient(circle at 20% 20%, #4e2b85 0%, #2f1857 55%, #1c0e38 100%);
+.violet-stage {
+  background:
+    radial-gradient(ellipse at 50% 42%, #421b78 0%, #240d47 52%, #0e051e 100%);
 }
 
-/* Dither halftone border helper */
-.dither-divider {
-  height: 16px;
-  background-image: radial-gradient(rgba(242, 183, 5, 0.35) 1.5px, transparent 1.5px);
-  background-size: 6px 6px;
+.linen-folder {
+  background-color: #e6dac4;
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(120, 96, 68, 0.05) 0px,
+      rgba(120, 96, 68, 0.05) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(120, 96, 68, 0.05) 0px,
+      rgba(120, 96, 68, 0.05) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+}
+
+.poster-matte {
+  background: #ece8df;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65);
+}
+
+.blended-dark-art {
+  mix-blend-mode: lighten;
+}
+
+/* Yellow vertical light-bar trailing link in footer */
+.footer-glow-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding-left: 14px;
+  color: #ffe047;
+  font-family: var(--font-pixel);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-shadow: 0 0 14px rgba(255, 224, 71, 0.55);
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.footer-glow-link::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: -8px;
+  width: 3px;
+  height: 32px;
+  background: linear-gradient(180deg, rgba(255, 224, 71, 0), #ffe047, rgba(255, 224, 71, 0));
+  box-shadow: 0 0 12px rgba(255, 224, 71, 0.75);
+}
+
+.footer-glow-link:hover {
+  transform: translateX(6px);
+  color: #ffffff;
+}
+
+/* Pinned full-bleed cinema stage helper */
+.pinned-runway {
+  position: relative;
+  width: 100%;
+}
+
+.pinned-viewport {
+  position: sticky;
+  top: 0;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
 }
 
 /* Print Styles for /resume */
 @media print {
-  body {
+  html, body {
     background: #ffffff !important;
     color: #111111 !important;
+    overflow: visible !important;
   }
   .no-print {
     display: none !important;

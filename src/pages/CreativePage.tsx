@@ -1,112 +1,145 @@
-import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Volume2, VolumeX, ArrowDown, ArrowUpRight, FolderOpen, Sparkles } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Volume2, VolumeX, ArrowDown, ArrowUpRight, FolderOpen } from 'lucide-react';
 import {
   PROFILE,
   EXPERIENCE,
-  FEATURED_PROJECTS,
   PUBLICATIONS,
   CERTIFICATIONS,
-  POSTER_SLIDES,
 } from '../data/profile';
 import { soundEngine } from '../utils/sound';
+import { CrtOverlay } from '../components/CrtOverlay';
 import { AsciiCubeCanvas } from '../components/AsciiCubeCanvas';
 import { SignalHeatmap } from '../components/SignalHeatmap';
 import { TerminalModal } from '../components/TerminalModal';
+import { PosterGallery } from '../components/PosterGallery';
+import { ProjectShowcaseStage } from '../components/ProjectShowcase';
+import { SHOWCASE_SLIDES } from '../data/showcase';
+import { CrackVortexCanvas } from '../components/CrackVortexCanvas';
 import { DitherBeamCanvas } from '../components/DitherBeamCanvas';
 import { DitherFooterScene } from '../components/DitherFooterScene';
 import { CtrlDock } from '../components/CtrlDock';
 
-const OS_CHAPTERS = [
+const OS_SPECIMENS = [
   {
     id: 'SUPPLY_RADAR',
-    code: '01 / SUPPLY_RADAR',
-    title: 'NODE_RISK_ENGINE :: 200+ SUPPLIERS',
-    accent: '#4ade80',
-    stats: [
-      '271,000+ MT multi-echelon transaction records modeled',
-      '10,053 MT critical supply deficits isolated across 200+ nodes',
-      '$1.2M+ export fulfillment revenue safeguarded via reallocation',
-      'OTIF SLA compliance lifted from 78.4% → 92.6% (-31.8% TAT)',
-    ],
+    label: '01 / SUPPLY_RADAR',
+    timecode: '00:18:05',
+    before: 'Eventually, the ',
+    hi1: '200+ vendor network',
+    mid: ' ended up on the operating table. Using ',
+    hi2: 'SupplyRadar',
+    after:
+      ', I tracked 271,000+ MT of multi-echelon records, isolated 10,053 MT of deficits, and safeguarded $1.2M+ in export revenue.',
+    metric: 'OTIF SLA 78.4% → 92.6% · -31.8% TAT',
   },
   {
     id: 'SUB_12MS_LAKEHOUSE',
-    code: '02 / SUB_12MS_LAKEHOUSE',
-    title: 'DUCKDB + AZURE BLOB + NEBIUS RAG',
-    accent: '#38bdf8',
-    stats: [
-      'Serverless DuckDB queries over compressed Parquet in <12ms',
-      'Automated weekly C-suite KPI briefings via Power Automate',
-      '18+ hours/week manual reporting eliminated · -88% cloud compute',
-      'Internal RAG & GenAI SQL engine powered by Nebius Token Factory',
-    ],
+    label: '02 / DUCKDB_RAG',
+    timecode: '00:21:51',
+    before: 'Manual executive sheets burned ',
+    hi1: '18+ hours every week',
+    mid: '. I replaced them with ',
+    hi2: 'DuckDB + Nebius RAG',
+    after:
+      ' — querying compressed Parquet in sub-12ms, cutting cloud compute costs by 88%, and adding AST-validated SQL answers.',
+    metric: 'SUB-12MS P50 · -88% COMPUTE COST',
   },
   {
     id: 'PLATT_&_CLIMATE',
-    code: '03 / PLATT_&_CLIMATE',
-    title: 'CALIBRATED CHURN + NOAA ONI LAG',
-    accent: '#f2b705',
-    stats: [
-      'HistGradientBoostingClassifier with Platt calibration (90-day risk)',
-      'WAPE ensemble demand error cut 34.2% → 18.7% (-16.4% buffer)',
-      'Open-Meteo + NOAA ONI lag models predict yard halts 16 days ahead',
-      '$340K+ idle labor and demurrage losses averted proactively',
-    ],
+    label: '03 / PLATT_NOAA',
+    timecode: '00:26:14',
+    before: 'Unseen disruption causes ',
+    hi1: 'silent fulfillment stalls',
+    mid: '. Pairing ',
+    hi2: 'Platt-calibrated risk + NOAA ONI',
+    after:
+      ' forecasts 90-day supplier drop-offs and outdoor drying yard halts 16 days ahead — averting $340K+ in demurrage.',
+    metric: 'WAPE ERROR 34.2% → 18.7% · $340K+ SAVED',
   },
 ];
 
-const JOURNEY_MILESTONES = [
+const POLAROID_STACK = [
   {
-    year: '2022–26',
-    tag: 'VIT // AI & ML',
-    note: 'B.Tech CSE (AI & ML) · 8.41 GPA · Built optimization & lakehouse core.',
-    rotate: '-3deg',
+    src: '/art/polaroid-lab.jpg',
+    caption: 'VIT AI & ML · 2022–26',
+    sub: '8.41 GPA · Optimization & Systems',
+    rot: '-7deg',
+    offsetX: '-36%',
+    offsetY: '-118px',
   },
   {
-    year: '2026',
-    tag: 'IEEE XPLORE',
-    note: 'Published SentimentR (Doc 11502364): 91% accuracy on SARC benchmark.',
-    rotate: '2.5deg',
+    src: '/art/polaroid-desk.jpg',
+    caption: 'IEEE & VAIGHAI · 2026',
+    sub: 'SentimentR 91% · 271K+ MT Live',
+    rot: '1deg',
+    offsetX: '0%',
+    offsetY: '-148px',
   },
   {
-    year: '2026',
-    tag: 'VAIGHAI AGRO',
-    note: '271K+ MT analyzed, 155K+ shipments, SupplyRadar protecting $1.2M+.',
-    rotate: '-2deg',
-  },
-  {
-    year: '2026',
-    tag: 'DP-700 + NEBIUS',
-    note: 'Microsoft Fabric Data Engineer & Credly Nebius Agentic AI Builder.',
-    rotate: '3deg',
+    src: '/art/os-hand.jpg',
+    caption: 'DP-700 & NEBIUS · 2026',
+    sub: 'Lakehouse + 250 tok/s Agents',
+    rot: '7deg',
+    offsetX: '36%',
+    offsetY: '-114px',
   },
 ];
+
+function computeRunwayProgress(el: HTMLElement | null): number {
+  if (!el) return 0;
+  const rect = el.getBoundingClientRect();
+  const total = rect.height - window.innerHeight;
+  if (total <= 0) return 0;
+  return Math.max(0, Math.min(1, -rect.top / total));
+}
 
 export function CreativePage() {
   const [ctxPercent, setCtxPercent] = useState(0);
   const [soundOn, setSoundOn] = useState(() => soundEngine.isEnabled());
   const [terminalOpen, setTerminalOpen] = useState(false);
-  const [skipTvFilm, setSkipTvFilm] = useState(false);
-  const [activeOsIdx, setActiveOsIdx] = useState(0);
-  const [posterIdx, setPosterIdx] = useState(0);
-  const [journeyOpen, setJourneyOpen] = useState(true);
-  const [compacted, setCompacted] = useState(false);
   const [staticFlash, setStaticFlash] = useState(false);
+  const [activeOsIdx, setActiveOsIdx] = useState(0);
+  const [folderOpen, setFolderOpen] = useState(true);
 
-  const navigate = useNavigate();
+  const [p1, setP1] = useState(0); // TV -> OS zoom
+  const [p2, setP2] = useState(0); // Poster Gallery counter-scroll
+  const [p3, setP3] = useState(0); // Violet project showcase
+  const [p5, setP5] = useState(0); // Crack -> Vortex
+
+  const runway1Ref = useRef<HTMLDivElement | null>(null);
+  const runway2Ref = useRef<HTMLDivElement | null>(null);
+  const runway3Ref = useRef<HTMLDivElement | null>(null);
+  const runway5Ref = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    const handleScroll = () => {
+    let ticking = false;
+    const update = () => {
+      ticking = false;
       const doc = document.documentElement;
-      const max = doc.scrollHeight - window.innerHeight;
-      if (max <= 0) return;
-      const pct = Math.min(100, Math.max(0, Math.round((window.scrollY / max) * 100)));
+      const maxScroll = doc.scrollHeight - window.innerHeight;
+      const pct = maxScroll > 0 ? Math.max(0, Math.min(100, Math.round((window.scrollY / maxScroll) * 100))) : 0;
       setCtxPercent(pct);
+      setP1(computeRunwayProgress(runway1Ref.current));
+      setP2(computeRunwayProgress(runway2Ref.current));
+      setP3(computeRunwayProgress(runway3Ref.current));
+      setP5(computeRunwayProgress(runway5Ref.current));
     };
-    handleScroll();
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(update);
+      }
+    };
+
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
   }, []);
 
   const handleToggleSound = (next: boolean) => {
@@ -117,166 +150,174 @@ export function CreativePage() {
   const triggerChannelHop = (id: string) => {
     soundEngine.playChannelStatic();
     setStaticFlash(true);
-    window.setTimeout(() => setStaticFlash(false), 180);
+    window.setTimeout(() => setStaticFlash(false), 160);
     const el = document.getElementById(id);
     if (el) el.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const ctxColor =
-    ctxPercent >= 88 ? '#e03e3e' : ctxPercent >= 62 ? '#f2b705' : '#4ade80';
+  const skipTvIntro = () => {
+    soundEngine.playChannelStatic();
+    if (!runway1Ref.current) return;
+    const targetY =
+      window.scrollY +
+      runway1Ref.current.getBoundingClientRect().top +
+      (runway1Ref.current.offsetHeight - window.innerHeight) * 0.65;
+    window.scrollTo({ top: targetY, behavior: 'smooth' });
+  };
 
-  const currentOs = OS_CHAPTERS[activeOsIdx];
-  const currentPoster = POSTER_SLIDES[posterIdx];
+  // Dynamic CTX Bar Color Temperature by Movement
+  const phaseColor =
+    ctxPercent >= 80 && ctxPercent < 90
+      ? '#ef4444'
+      : ctxPercent >= 90
+        ? '#84cc16'
+        : ctxPercent >= 50
+          ? '#f2b705'
+          : ctxPercent >= 26
+            ? '#38bdf8'
+            : '#4ade80';
+
+  const phaseLabel =
+    ctxPercent >= 90
+      ? 'COMPACTING SYSTEM MEMORY'
+      : ctxPercent >= 80
+        ? 'BUFFER SATURATION WARNING'
+        : ctxPercent >= 50
+          ? 'MOVEMENT II // AGENTIC SYSTEMS'
+          : ctxPercent >= 26
+            ? 'CH 02 // BLUEPRINT ARCHIVE'
+            : 'MOVEMENT I // HR-OS_v3.1';
+
+  // Scene 1 TV zoom interpolation
+  const inOs = p1 >= 0.42;
+  const tvScale = 1 + Math.min(1, p1 / 0.44) * 1.45;
+  const osOpacity = p1 < 0.28 ? 0 : Math.min(1, (p1 - 0.28) / 0.18);
+  const currentOs = OS_SPECIMENS[activeOsIdx];
+
+  // Scene 3 Project showcase index from scroll progress
+  const activeProjectIdx = Math.min(
+    SHOWCASE_SLIDES.length - 1,
+    Math.floor(p3 * SHOWCASE_SLIDES.length)
+  );
+
+  const jumpToProjectSlide = (idx: number) => {
+    soundEngine.playClick(620);
+    if (!runway3Ref.current) return;
+    const totalRunway = runway3Ref.current.offsetHeight - window.innerHeight;
+    const targetP = (idx + 0.35) / SHOWCASE_SLIDES.length;
+    const targetY =
+      window.scrollY +
+      runway3Ref.current.getBoundingClientRect().top +
+      totalRunway * targetP;
+    window.scrollTo({ top: targetY, behavior: 'smooth' });
+  };
 
   return (
-    <div style={{ position: 'relative', background: 'var(--bg-crt)', color: 'var(--text-main)' }}>
-      {/* CRT Global Scanlines, Vignette & Grain */}
-      <div
-        className="crt-scanlines"
-        style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 45, opacity: 0.42 }}
+    <div style={{ background: 'var(--bg-crt)', color: 'var(--text-main)', position: 'relative' }}>
+      {/* Global Curved CRT Bezel, Grain, Scanlines & Architectural CTX Tube */}
+      <CrtOverlay
+        ctxPercent={ctxPercent}
+        phaseLabel={phaseLabel}
+        phaseColor={phaseColor}
+        showCtxBar={ctxPercent >= 5}
+        showContinued={ctxPercent < 94}
       />
-      <div
-        className="crt-vignette"
-        style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 45 }}
-      />
-      <div
-        className="crt-grain"
-        style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 44, opacity: 0.35 }}
-      />
+
       {staticFlash && (
         <div
           style={{
             position: 'fixed',
             inset: 0,
-            zIndex: 70,
+            zIndex: 95,
             pointerEvents: 'none',
             background:
-              'repeating-linear-gradient(0deg, rgba(255,255,255,0.22) 0px, rgba(0,0,0,0.4) 3px)',
+              'repeating-linear-gradient(0deg, rgba(255,255,255,0.28) 0px, rgba(0,0,0,0.45) 3px)',
           }}
         />
       )}
 
-      {/* Sticky Top CTX Context Progress Bar */}
-      <div
+      {/* =================================================================
+          SCENE 0 — FULL-BLEED 100VH FLUSH HAIRLINE GRID HERO
+         ================================================================= */}
+      <section
+        id="hero"
         style={{
-          position: 'sticky',
-          top: 0,
-          zIndex: 55,
-          background: 'rgba(13, 13, 13, 0.92)',
-          backdropFilter: 'blur(6px)',
-          borderBottom: '1px solid var(--hairline)',
-          padding: '6px 16px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '12px',
-          fontSize: '10px',
-          letterSpacing: '0.1em',
+          height: '100vh',
+          minHeight: '720px',
+          width: '100%',
+          display: 'grid',
+          gridTemplateRows: 'auto auto auto 1fr',
+          background: '#0b0b0c',
+          overflow: 'hidden',
+          position: 'relative',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <span style={{ color: ctxColor, fontWeight: 700 }}>
-            CTX {String(ctxPercent).padStart(3, '0')} / 100
-          </span>
-          <span style={{ color: 'var(--text-muted)' }}>
-            · {ctxPercent >= 90 ? 'COMPACTING SYSTEM MEMORY...' : 'WORKING MEMORY'}
-          </span>
-        </div>
-
-        <div
-          style={{
-            flex: 1,
-            maxWidth: '320px',
-            height: '5px',
-            background: 'rgba(255,255,255,0.08)',
-            overflow: 'hidden',
-          }}
-        >
-          <div
-            style={{
-              width: `${ctxPercent}%`,
-              height: '100%',
-              background: ctxColor,
-              transition: 'width 0.1s linear, background-color 0.25s',
-            }}
-          />
-        </div>
-      </div>
-
-      {/* ============================================================
-          TOP BROADCAST HEADER & HERO
-         ============================================================ */}
-      <section style={{ borderBottom: '1px solid var(--hairline)' }}>
-        {/* Header Bar */}
+        {/* Row 1: Flush 4-Column Hairline Top Bar */}
         <header
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+            gridTemplateColumns: '1.35fr 1fr 0.9fr 0.42fr',
             borderBottom: '1px solid var(--hairline)',
+            minHeight: '68px',
           }}
         >
-          {/* Left Telemetry */}
+          {/* Col 1: Monogram + Telemetry */}
           <div
             style={{
-              padding: '12px 16px',
-              borderRight: '1px solid var(--hairline)',
               display: 'flex',
               alignItems: 'center',
               gap: '14px',
+              padding: '0 22px',
+              borderRight: '1px solid var(--hairline)',
             }}
           >
             <Link
               to="/"
               style={{
-                background: 'var(--amber)',
-                color: '#0d0d0d',
                 fontFamily: 'var(--font-pixel)',
-                fontWeight: 800,
-                fontSize: '18px',
-                padding: '6px 9px',
+                fontSize: '20px',
+                color: '#d8b16d',
+                border: '1px solid rgba(216,177,109,0.55)',
+                padding: '6px 10px',
+                lineHeight: 1,
                 flexShrink: 0,
               }}
             >
               {PROFILE.monogram}
             </Link>
-            <div style={{ fontSize: '10px', lineHeight: 1.5, letterSpacing: '0.06em' }}>
-              {PROFILE.heroTelemetry.map((row) => (
-                <div key={row.label}>
-                  <span style={{ color: 'var(--text-muted)' }}>{row.label}: </span>
-                  <span style={{ color: row.label === 'UPLINK' ? 'var(--phosphor)' : '#eae6df' }}>
-                    {row.value}
-                  </span>
-                </div>
-              ))}
+            <div style={{ fontSize: '9px', lineHeight: 1.48, letterSpacing: '0.1em' }}>
+              <div>
+                <span style={{ color: 'var(--text-muted)' }}>BASE: </span>
+                <span>VAIGHAI AGRO / NOIDA NCR</span>
+              </div>
+              <div>
+                <span style={{ color: 'var(--text-muted)' }}>STATUS: </span>
+                <span>COMPRESSING LATENCY</span>
+              </div>
+              <div>
+                <span style={{ color: 'var(--text-muted)' }}>UPLINK: </span>
+                <span style={{ color: 'var(--phosphor)' }}>GITHUB/SHURAAZURE · OK</span>
+              </div>
             </div>
           </div>
 
-          {/* Center Nav */}
+          {/* Col 2: Centered Nav */}
           <nav
             style={{
-              padding: '12px 16px',
-              borderRight: '1px solid var(--hairline)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: '20px',
-              fontSize: '12px',
+              gap: '24px',
+              borderRight: '1px solid var(--hairline)',
+              fontSize: '11px',
+              letterSpacing: '0.14em',
               fontWeight: 700,
-              letterSpacing: '0.1em',
             }}
           >
-            <Link
-              to="/minimal"
-              onClick={() => soundEngine.playClick()}
-              style={{ color: '#eae6df', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-            >
-              MINIMAL <ArrowUpRight size={13} />
+            <Link to="/minimal" onClick={() => soundEngine.playClick()} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              MINIMAL <ArrowUpRight size={12} />
             </Link>
-            <Link
-              to="/arcade"
-              onClick={() => soundEngine.playChannelStatic()}
-              style={{ color: 'var(--amber)' }}
-            >
+            <Link to="/arcade" onClick={() => soundEngine.playChannelStatic()} style={{ color: '#d8b16d' }}>
               ARCADE
             </Link>
             <button
@@ -285,10 +326,10 @@ export function CreativePage() {
               style={{
                 background: 'transparent',
                 border: 'none',
-                color: '#eae6df',
+                color: 'var(--text-main)',
                 fontWeight: 700,
-                fontSize: '12px',
-                letterSpacing: '0.1em',
+                fontSize: '11px',
+                letterSpacing: '0.14em',
                 padding: 0,
               }}
             >
@@ -296,1295 +337,1061 @@ export function CreativePage() {
             </button>
           </nav>
 
-          {/* Right Feature Card + ON AIR */}
-          <div
+          {/* Col 3: Solid Tan/Gold Full-Cell Feature Block */}
+          <a
+            href={PUBLICATIONS[0].url}
+            target="_blank"
+            rel="noreferrer"
             style={{
-              padding: '12px 16px',
+              background: '#d8b16d',
+              color: '#111111',
               display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '10px',
+              flexDirection: 'column',
+              justifyContent: 'center',
+              padding: '0 20px',
+              borderRight: '1px solid var(--hairline)',
+              transition: 'background 0.2s',
             }}
           >
-            <a
-              href={PUBLICATIONS[0].url}
-              target="_blank"
-              rel="noreferrer"
-              style={{
-                background: 'rgba(242, 183, 5, 0.12)',
-                border: '1px solid var(--amber)',
-                padding: '6px 10px',
-                fontSize: '10px',
-                lineHeight: 1.4,
-              }}
-            >
-              <div style={{ color: 'var(--amber)', fontWeight: 700 }}>
-                PUBLISHED &amp; CERTIFIED
-              </div>
-              <div style={{ color: '#eae6df' }}>IEEE · DP-700 · NEBIUS ↗</div>
-            </a>
+            <div style={{ fontSize: '9px', fontWeight: 700, letterSpacing: '0.14em', opacity: 0.78 }}>
+              PUBLISHED &amp; CERTIFIED
+            </div>
+            <div style={{ fontSize: '12px', fontWeight: 800, letterSpacing: '0.06em', marginTop: '2px' }}>
+              IEEE · DP-700 · NEBIUS ↗
+            </div>
+          </a>
 
+          {/* Col 4: ON AIR Pill */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '0 12px',
+            }}
+          >
             <div
               style={{
-                background: 'rgba(224, 62, 62, 0.15)',
-                border: '1px solid var(--crimson)',
-                color: '#ff6b6b',
-                padding: '4px 8px',
                 fontSize: '10px',
                 fontWeight: 700,
+                letterSpacing: '0.12em',
+                color: '#ff6b6b',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '6px',
-                flexShrink: 0,
               }}
             >
               <span
                 className="animate-live"
-                style={{
-                  width: '7px',
-                  height: '7px',
-                  borderRadius: '999px',
-                  background: '#ff4757',
-                  display: 'inline-block',
-                }}
+                style={{ width: '7px', height: '7px', borderRadius: '99px', background: '#ff4757' }}
               />
               ON AIR
             </div>
           </div>
         </header>
 
-        {/* Scrolling Array Ticker */}
+        {/* Row 2: Monumental Full-Width Single-Line Wordmark */}
         <div
           style={{
             borderBottom: '1px solid var(--hairline)',
-            background: '#111111',
+            padding: '12px 18px 8px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            overflow: 'hidden',
+          }}
+        >
+          <h1
+            className="hero-wordmark"
+            style={{
+              margin: 0,
+              fontSize: 'clamp(3.2rem, 10.6vw, 152px)',
+              textAlign: 'center',
+            }}
+          >
+            HARDIK RAWAT
+          </h1>
+        </div>
+
+        {/* Row 3: Full-Bleed Hairline Ticker */}
+        <div
+          style={{
+            borderBottom: '1px solid var(--hairline)',
             overflow: 'hidden',
             padding: '7px 0',
-            fontSize: '11px',
-            color: 'var(--amber)',
-            letterSpacing: '0.1em',
+            fontSize: '10px',
+            letterSpacing: '0.14em',
+            color: 'rgba(216, 177, 109, 0.85)',
+            background: '#0e0e10',
           }}
         >
           <div className="ticker-track">
-            <span style={{ paddingRight: '28px' }}>{PROFILE.tickerText}</span>
-            <span style={{ paddingRight: '28px' }}>{PROFILE.tickerText}</span>
+            <span style={{ paddingRight: '32px' }}>{PROFILE.tickerText}</span>
+            <span style={{ paddingRight: '32px' }}>{PROFILE.tickerText}</span>
           </div>
         </div>
 
-        {/* 3-Column Hero */}
+        {/* Row 4: Seamless 3-Column Flush Hairline Grid */}
         <div
           style={{
-            maxWidth: '1320px',
-            margin: '0 auto',
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-            gap: '20px',
-            padding: '28px 20px 36px',
-            alignItems: 'center',
+            gridTemplateColumns: '32% 48% 20%',
+            height: '100%',
+            minHeight: 0,
           }}
         >
-          {/* Left: Interactive Retro Macintosh -> HR-CODE Modal */}
-          <div
+          {/* Left Col: Photorealistic Retro Mac Workstation + Side Badge */}
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playClick(740);
+              setTerminalOpen(true);
+            }}
+            aria-label="Open HR-CODE interactive terminal"
             style={{
+              background: '#0b0b0c',
+              border: 'none',
+              borderRight: '1px solid var(--hairline)',
+              padding: '12px 18px',
               display: 'flex',
-              flexDirection: 'column',
               alignItems: 'center',
-              gap: '12px',
+              justifyContent: 'center',
+              position: 'relative',
+              overflow: 'hidden',
             }}
           >
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playClick(740);
-                setTerminalOpen(true);
-              }}
+            <img
+              src="/art/retro-mac.jpg"
+              alt="Interactive vintage CRT terminal"
+              className="blended-dark-art"
               style={{
-                background: 'rgba(255,255,255,0.02)',
-                border: '1px solid var(--hairline)',
-                padding: '18px 24px',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: '10px',
-                transition: 'border-color 0.2s, transform 0.2s',
+                height: '100%',
+                maxHeight: '420px',
+                width: 'auto',
+                maxWidth: '100%',
+                objectFit: 'contain',
+                transition: 'transform 0.35s ease',
               }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = 'var(--amber)';
-                e.currentTarget.style.transform = 'translateY(-3px)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.borderColor = 'var(--hairline)';
-                e.currentTarget.style.transform = 'translateY(0)';
+            />
+            <span
+              style={{
+                position: 'absolute',
+                right: '20px',
+                top: '28%',
+                background: '#d8b16d',
+                color: '#0d0d0d',
+                fontSize: '9px',
+                fontWeight: 800,
+                padding: '4px 8px',
+                letterSpacing: '0.12em',
+                boxShadow: '0 4px 16px rgba(0,0,0,0.75)',
               }}
             >
-              {/* Pixel Retro Mac Illustration */}
-              <svg width="110" height="126" viewBox="0 0 22 25" aria-label="Interactive retro terminal computer">
-                <rect x="2" y="1" width="18" height="21" rx="1" fill="#d9cfc0" />
-                <rect x="3" y="2" width="16" height="19" fill="#c7bba8" />
-                <rect x="4" y="3" width="14" height="11" fill="#171717" />
-                <rect x="5" y="4" width="12" height="9" fill="#132219" />
-                <rect x="6" y="6" width="5" height="1" fill="#4ade80" />
-                <rect x="6" y="8" width="8" height="1" fill="#f2b705" />
-                <rect x="6" y="10" width="3" height="1" fill="#38bdf8" />
-                <rect x="11" y="17" width="6" height="1" fill="#444" />
-                <rect x="4" y="17" width="2" height="2" fill="#e06c50" />
-                <rect x="3" y="22" width="16" height="2" fill="#9c907f" />
-              </svg>
-              <span
+              ◀ CLICK ME
+            </span>
+            <span
+              style={{
+                position: 'absolute',
+                bottom: '14px',
+                left: '20px',
+                fontSize: '9px',
+                letterSpacing: '0.14em',
+                color: 'var(--text-muted)',
+              }}
+            >
+              HR-CODE v2.1 · LOCAL TERMINAL
+            </span>
+          </button>
+
+          {/* Center Col: Editorial Statement + Unboxed 52-Week Signal Log */}
+          <div
+            style={{
+              borderRight: '1px solid var(--hairline)',
+              padding: '32px 34px 20px',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              gap: '20px',
+              minWidth: 0,
+            }}
+          >
+            <div style={{ maxWidth: '46ch' }}>
+              <div
                 style={{
-                  background: 'var(--amber)',
-                  color: '#0d0d0d',
-                  fontSize: '10px',
-                  fontWeight: 800,
-                  padding: '4px 10px',
-                  letterSpacing: '0.1em',
+                  fontSize: '9px',
+                  letterSpacing: '0.18em',
+                  color: 'var(--text-muted)',
+                  marginBottom: '16px',
                 }}
               >
-                ◀ CLICK ME · OPEN HR-CODE
-              </span>
-            </button>
-            <div style={{ fontSize: '10px', color: 'var(--text-muted)', textAlign: 'center' }}>
-              LOCAL CLI SESSION · NO API COST
+                ONE CHANNEL · ENGINEER OF RECORD
+              </div>
+              <p
+                style={{
+                  margin: 0,
+                  fontSize: 'clamp(14px, 1.45vw, 18px)',
+                  lineHeight: 1.65,
+                  color: '#ded9cf',
+                  fontFamily: 'var(--font-mono)',
+                }}
+              >
+                I build systems with{' '}
+                <span style={{ color: '#ffd966' }}>precision</span> — moving{' '}
+                <span style={{ color: '#d8b16d' }}>271,000+ MT</span> of real cargo, compressing
+                3-day analytical bottlenecks into{' '}
+                <span style={{ color: '#4ade80' }}>sub-12ms</span> queries, and keeping AI
+                agents fast under production loads.
+              </p>
             </div>
-          </div>
-
-          {/* Center: Title + Bio Manifesto + GitHub Signal Log */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div style={{ fontSize: '10px', color: 'var(--amber)', letterSpacing: '0.14em' }}>
-              ONE CHANNEL. ENGINEER OF RECORD.
-            </div>
-
-            <h1
-              className="pixel-stripes"
-              style={{
-                margin: 0,
-                fontFamily: 'var(--font-pixel)',
-                fontSize: 'clamp(34px, 5vw, 56px)',
-                lineHeight: 0.98,
-                letterSpacing: '-0.02em',
-              }}
-            >
-              HARDIK RAWAT
-            </h1>
-
-            <p
-              style={{
-                margin: 0,
-                fontSize: '13px',
-                lineHeight: 1.7,
-                color: '#dfd9ce',
-              }}
-            >
-              {PROFILE.bioManifesto}
-            </p>
 
             <SignalHeatmap />
           </div>
 
-          {/* Right: 3D ASCII Wireframe Cube + Audio + Tune In */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            <AsciiCubeCanvas />
-
-            <div style={{ display: 'flex', gap: '10px' }}>
-              <button
-                type="button"
-                onClick={() => handleToggleSound(!soundOn)}
-                style={{
-                  flex: 1,
-                  background: 'transparent',
-                  border: '1px solid var(--hairline)',
-                  color: soundOn ? 'var(--phosphor)' : 'var(--text-muted)',
-                  padding: '10px 12px',
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '6px',
-                }}
-              >
-                {soundOn ? <Volume2 size={14} /> : <VolumeX size={14} />}
-                {soundOn ? 'SOUND ON' : 'SOUND OFF'}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => triggerChannelHop('ch-01')}
-                style={{
-                  flex: 1,
-                  background: 'var(--amber)',
-                  color: '#0d0d0d',
-                  border: 'none',
-                  padding: '10px 14px',
-                  fontSize: '11px',
-                  fontWeight: 800,
-                  letterSpacing: '0.08em',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '6px',
-                }}
-              >
-                TUNE IN <ArrowDown size={14} />
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ============================================================
-          CH 01 — TELEVISION TRANSMISSION & MOVEMENT I: HR-OS_v3.1
-         ============================================================ */}
-      <section
-        id="ch-01"
-        style={{
-          padding: '48px 20px',
-          background: 'linear-gradient(180deg, #161411 0%, #192634 100%)',
-          borderBottom: '1px solid var(--hairline)',
-        }}
-      >
-        <div style={{ maxWidth: '1160px', margin: '0 auto' }}>
+          {/* Right Col: Sparse Vector Cube + Docked Audio Cell + Flush TUNE IN Cell */}
           <div
             style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginBottom: '18px',
-              flexWrap: 'wrap',
-              gap: '10px',
-            }}
-          >
-            <div style={{ fontSize: '11px', color: 'var(--amber)', letterSpacing: '0.12em' }}>
-              CH 01 // MOVEMENT I · SPECIMEN 01 — {EXPERIENCE[0].company.toUpperCase()}
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playChannelStatic();
-                setSkipTvFilm((v) => !v);
-              }}
-              style={{
-                background: 'rgba(242,183,5,0.12)',
-                border: '1px solid var(--amber)',
-                color: 'var(--amber)',
-                padding: '6px 12px',
-                fontSize: '11px',
-                fontWeight: 700,
-              }}
-            >
-              {skipTvFilm ? '↺ SHOW CRT BEZEL' : '▸▸ SKIP THE FILM'}
-            </button>
-          </div>
-
-          {/* Outer Retro Bronze TV Frame */}
-          <div
-            style={{
-              background: skipTvFilm ? 'transparent' : '#3a2e22',
-              border: skipTvFilm ? 'none' : '4px solid #594735',
-              padding: skipTvFilm ? '0' : '18px',
-              boxShadow: skipTvFilm ? 'none' : '0 24px 70px rgba(0,0,0,0.75)',
               display: 'grid',
-              gridTemplateColumns: skipTvFilm ? '1fr' : '1fr 86px',
-              gap: '16px',
+              gridTemplateRows: '1fr 48px 68px',
+              height: '100%',
             }}
           >
-            {/* Slate Blue HR-OS_v3.1 Screen */}
-            <div
-              style={{
-                background: 'var(--slate-os)',
-                border: '2px solid rgba(56, 189, 248, 0.38)',
-                overflow: 'hidden',
-              }}
-            >
-              {/* OS Top Bar with subtle Devanagari accent */}
-              <div
-                style={{
-                  background: '#13202e',
-                  borderBottom: '1px solid rgba(56, 189, 248, 0.25)',
-                  padding: '8px 14px',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  fontSize: '11px',
-                  flexWrap: 'wrap',
-                  gap: '8px',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <span style={{ color: 'var(--phosphor)', fontWeight: 700 }}>HR-OS_v3.1</span>
-                  <span
-                    style={{
-                      fontFamily: 'var(--font-devanagari)',
-                      color: 'var(--cyan)',
-                      fontSize: '12px',
-                    }}
-                  >
-                    पोर्टफोलियो
-                  </span>
-                </div>
-                <span style={{ color: 'var(--text-muted)' }}>
-                  {EXPERIENCE[0].role} · {EXPERIENCE[0].period}
-                </span>
-              </div>
-
-              {/* Left Chapter Rail + Main Telemetry */}
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-                }}
-              >
-                {/* Chapter Rail */}
-                <div
-                  style={{
-                    borderRight: '1px solid rgba(255,255,255,0.1)',
-                    padding: '16px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '8px',
-                    background: 'rgba(13, 21, 31, 0.45)',
-                  }}
-                >
-                  <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginBottom: '4px' }}>
-                    SELECT PRODUCTION MODULE
-                  </div>
-                  {OS_CHAPTERS.map((chap, idx) => {
-                    const active = idx === activeOsIdx;
-                    return (
-                      <button
-                        key={chap.id}
-                        type="button"
-                        onClick={() => {
-                          soundEngine.playClick(580);
-                          setActiveOsIdx(idx);
-                        }}
-                        style={{
-                          textAlign: 'left',
-                          padding: '10px 12px',
-                          border: active
-                            ? `1px solid ${chap.accent}`
-                            : '1px solid rgba(255,255,255,0.1)',
-                          background: active ? 'rgba(255,255,255,0.08)' : 'transparent',
-                          color: active ? chap.accent : '#cbd5e1',
-                          fontSize: '11px',
-                          fontWeight: active ? 700 : 500,
-                        }}
-                      >
-                        {active ? '▶ ' : '  '}
-                        {chap.code}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Active Module Readout */}
-                <div style={{ padding: '22px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                  <div style={{ fontSize: '11px', color: currentOs.accent, fontWeight: 700 }}>
-                    {currentOs.title}
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                    {currentOs.stats.map((line) => (
-                      <div
-                        key={line}
-                        style={{
-                          fontSize: '12px',
-                          lineHeight: 1.55,
-                          paddingLeft: '10px',
-                          borderLeft: `2px solid ${currentOs.accent}`,
-                          color: '#e2e8f0',
-                        }}
-                      >
-                        {line}
-                      </div>
-                    ))}
-                  </div>
-                  <div style={{ marginTop: '6px' }}>
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        fontSize: '10px',
-                        color: 'var(--phosphor)',
-                        marginBottom: '4px',
-                      }}
-                    >
-                      <span>OPERATIONAL SLA COMPLIANCE</span>
-                      <span>92.6% OTIF</span>
-                    </div>
-                    <div style={{ height: '7px', background: 'rgba(255,255,255,0.1)' }}>
-                      <div style={{ width: '92.6%', height: '100%', background: 'var(--phosphor)' }} />
-                    </div>
-                  </div>
-                </div>
-              </div>
+            <div style={{ borderBottom: '1px solid var(--hairline)', minHeight: 0 }}>
+              <AsciiCubeCanvas />
             </div>
 
-            {/* Dual Rotary TV Dials (shown when TV Bezel visible) */}
-            {!skipTvFilm && (
-              <div
-                style={{
-                  background: '#2c2219',
-                  border: '1px solid #4a3b2c',
-                  padding: '16px 10px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '22px',
-                }}
-              >
-                {[0, 1].map((dial) => (
-                  <button
-                    key={dial}
-                    type="button"
-                    title="Switch OS Channel"
-                    onClick={() => {
-                      soundEngine.playChannelStatic();
-                      setActiveOsIdx((v) => (v + 1) % OS_CHAPTERS.length);
-                    }}
-                    style={{
-                      width: '52px',
-                      height: '52px',
-                      borderRadius: '999px',
-                      background: 'radial-gradient(circle, #44372b 0%, #1b1611 75%)',
-                      border: '2px solid #7c6751',
-                      position: 'relative',
-                    }}
-                  >
-                    <span
-                      style={{
-                        position: 'absolute',
-                        top: '6px',
-                        left: '50%',
-                        width: '3px',
-                        height: '14px',
-                        background: 'var(--amber)',
-                        transform: `translateX(-50%) rotate(${activeOsIdx * 45 + dial * 25}deg)`,
-                        transformOrigin: 'bottom center',
-                      }}
-                    />
-                  </button>
-                ))}
-                <span style={{ fontSize: '9px', color: '#c4b39e', textAlign: 'center' }}>
-                  CH DIAL
-                </span>
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* ============================================================
-          CH 02 — SPLIT POSTER ARCHIVE & COBALT BLUEPRINT
-         ============================================================ */}
-      <section
-        id="ch-02"
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-          borderBottom: '1px solid var(--hairline)',
-        }}
-      >
-        {/* Left: Poster Deck */}
-        <div
-          style={{
-            background: '#161618',
-            padding: '44px 24px',
-            borderRight: '1px solid var(--hairline)',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            gap: '20px',
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '11px', color: 'var(--text-muted)', letterSpacing: '0.1em' }}>
-              POSTER ARCHIVE // {posterIdx + 1} OF {POSTER_SLIDES.length}
-            </span>
             <button
               type="button"
-              onClick={() => {
-                soundEngine.playClick(640);
-                setPosterIdx((i) => (i + 1) % POSTER_SLIDES.length);
-              }}
+              onClick={() => handleToggleSound(!soundOn)}
               style={{
-                background: 'var(--amber)',
-                color: '#0d0d0d',
+                background: 'transparent',
                 border: 'none',
-                padding: '6px 12px',
-                fontSize: '11px',
-                fontWeight: 800,
-              }}
-            >
-              SWITCH POSTERS ↻
-            </button>
-          </div>
-
-          <div
-            style={{
-              background: currentPoster.bg,
-              border: `2px solid ${currentPoster.accent}`,
-              padding: '32px 24px',
-              minHeight: '280px',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'space-between',
-              boxShadow: '0 20px 50px rgba(0,0,0,0.55)',
-            }}
-          >
-            <div style={{ fontSize: '10px', color: currentPoster.accent, letterSpacing: '0.14em' }}>
-              {currentPoster.tag}
-            </div>
-            <div>
-              <h3
-                style={{
-                  margin: '12px 0 10px',
-                  fontFamily: 'var(--font-pixel)',
-                  fontSize: 'clamp(28px, 4vw, 42px)',
-                  color: '#fff',
-                }}
-              >
-                {currentPoster.title}
-              </h3>
-              <p style={{ margin: 0, fontSize: '13px', color: '#e2e8f0', lineHeight: 1.55 }}>
-                {currentPoster.subtitle}
-              </p>
-            </div>
-            <div
-              style={{
-                marginTop: '20px',
-                paddingTop: '12px',
-                borderTop: '1px solid rgba(255,255,255,0.18)',
-                display: 'flex',
-                justifyContent: 'space-between',
-                fontSize: '11px',
-                color: currentPoster.accent,
+                borderBottom: '1px solid var(--hairline)',
+                color: soundOn ? 'var(--phosphor)' : 'var(--text-muted)',
+                fontSize: '10.5px',
                 fontWeight: 700,
-                flexWrap: 'wrap',
+                letterSpacing: '0.14em',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
                 gap: '8px',
               }}
             >
-              <span>{currentPoster.metric}</span>
-              <span>{currentPoster.code}</span>
-            </div>
-          </div>
+              {soundOn ? <Volume2 size={14} /> : <VolumeX size={14} />}
+              {soundOn ? 'SOUND ON' : 'SOUND OFF'}
+            </button>
 
-          {/* Poster selector pills */}
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            {POSTER_SLIDES.map((p, idx) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => {
-                  soundEngine.playClick(500);
-                  setPosterIdx(idx);
-                }}
-                style={{
-                  background: idx === posterIdx ? p.accent : 'transparent',
-                  color: idx === posterIdx ? '#0d0d0d' : 'var(--text-muted)',
-                  border: `1px solid ${idx === posterIdx ? p.accent : 'var(--hairline)'}`,
-                  padding: '4px 8px',
-                  fontSize: '10px',
-                  fontWeight: 700,
-                }}
-              >
-                {p.title}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Right: Cobalt Blueprint Schematic */}
-        <div
-          className="blueprint-grid"
-          style={{
-            padding: '44px 28px',
-            color: '#ffffff',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            gap: '22px',
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', opacity: 0.9 }}>
-            <span>DIAGRAM_26-A // ARCHITECTURE</span>
-            <span>SCALE 1:100</span>
-          </div>
-
-          <div>
-            <h2
+            <button
+              type="button"
+              onClick={() => triggerChannelHop('ch-01')}
               style={{
-                margin: '0 0 14px 0',
-                fontFamily: 'var(--font-pixel)',
-                fontSize: 'clamp(22px, 3.2vw, 34px)',
-                lineHeight: 1.15,
-              }}
-            >
-              I BUILD FULL-STACK SYSTEMS FROM FIRST PRINCIPLES.
-            </h2>
-            <p style={{ margin: 0, fontSize: '13px', lineHeight: 1.7, color: '#dbeafe' }}>
-              Starting from {PROFILE.education.school} ({PROFILE.education.degree}, GPA{' '}
-              {PROFILE.education.gpa}), I learned quickly that good models fail on bad infrastructure.
-              Whether optimizing multi-echelon freight or squeezing latency out of agent loops, every
-              layer from physical compute to UX matters.
-            </p>
-          </div>
-
-          {/* Verified Credentials Schematic Box */}
-          <div
-            style={{
-              border: '1px dashed rgba(255,255,255,0.55)',
-              padding: '16px',
-              background: 'rgba(6, 26, 64, 0.45)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '10px',
-              fontSize: '12px',
-            }}
-          >
-            {CERTIFICATIONS.map((cert) => (
-              <a
-                key={cert.code}
-                href={cert.url}
-                target="_blank"
-                rel="noreferrer"
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  borderBottom: '1px solid rgba(255,255,255,0.14)',
-                  paddingBottom: '8px',
-                  gap: '10px',
-                }}
-              >
-                <span>
-                  <strong>{cert.name}</strong> ({cert.code})
-                </span>
-                <span style={{ color: '#93c5fd', flexShrink: 0 }}>VERIFY ↗</span>
-              </a>
-            ))}
-            <a
-              href={PUBLICATIONS[0].url}
-              target="_blank"
-              rel="noreferrer"
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
+                background: '#d8b16d',
+                border: 'none',
+                color: '#0d0d0d',
+                fontSize: '12px',
+                fontWeight: 800,
+                letterSpacing: '0.16em',
+                display: 'inline-flex',
                 alignItems: 'center',
-                gap: '10px',
+                justifyContent: 'center',
+                gap: '8px',
               }}
             >
-              <span>
-                <strong>IEEE Xplore:</strong> {PUBLICATIONS[0].title}
-              </span>
-              <span style={{ color: '#ffd447', flexShrink: 0 }}>91% SARC ↗</span>
-            </a>
+              TUNE IN <ArrowDown size={15} />
+            </button>
           </div>
         </div>
       </section>
 
-      {/* ============================================================
-          CH 03 — MOVEMENT II: VIOLET SHOWCASE & JOURNEY.MD
-         ============================================================ */}
-      <section
-        id="ch-03"
-        className="violet-canvas"
-        style={{
-          padding: '56px 20px',
-          borderBottom: '1px solid var(--hairline)',
-        }}
-      >
-        <div style={{ maxWidth: '1220px', margin: '0 auto' }}>
-          <div style={{ fontSize: '11px', color: '#e9d5ff', letterSpacing: '0.14em', marginBottom: '10px' }}>
-            CH 03 // MOVEMENT II · SHIPPED SYSTEMS
-          </div>
-          <h2
-            style={{
-              margin: '0 0 28px 0',
-              fontFamily: 'var(--font-pixel)',
-              fontSize: 'clamp(28px, 4.5vw, 48px)',
-              color: '#ffffff',
-            }}
-          >
-            I BUILT AGENTIC &amp; DATA SYSTEMS.
-          </h2>
-
-          {/* Featured Project Grid */}
+      {/* =================================================================
+          SCENE 1 — MOVEMENT I: VINTAGE CRT TV → ZOOM INTO HR-OS_v3.1
+         ================================================================= */}
+      <div id="ch-01" ref={runway1Ref} className="pinned-runway" style={{ height: '240vh' }}>
+        <div
+          className="pinned-viewport"
+          style={{ background: '#0b0b0d', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+        >
+          {/* Phase A: Isolated Vintage Bronze/Walnut CRT TV */}
           <div
             style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-              gap: '18px',
-              marginBottom: '40px',
+              position: 'absolute',
+              inset: 0,
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              transform: `scale(${tvScale})`,
+              opacity: Math.max(0, 1 - osOpacity * 1.15),
+              transition: 'transform 0.06s linear',
+              pointerEvents: inOs ? 'none' : 'auto',
             }}
           >
-            {FEATURED_PROJECTS.map((proj) => (
-              <article
-                key={proj.slug}
-                style={{
-                  background: 'rgba(15, 10, 28, 0.85)',
-                  border: `1px solid ${proj.accent}`,
-                  padding: '20px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  gap: '14px',
-                }}
-              >
-                <div>
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      fontSize: '10px',
-                      color: proj.accent,
-                      marginBottom: '8px',
-                    }}
-                  >
-                    <span>{proj.channelCode}</span>
-                    {proj.githubUrl && (
-                      <a href={proj.githubUrl} target="_blank" rel="noreferrer">
-                        GITHUB ↗
-                      </a>
-                    )}
-                  </div>
-                  <h3 style={{ margin: '0 0 8px', fontSize: '16px', color: '#ffffff' }}>
-                    {proj.title}
-                  </h3>
-                  <p style={{ margin: 0, fontSize: '12px', color: '#d8b4fe', lineHeight: 1.55 }}>
-                    {proj.summary}
-                  </p>
-                </div>
-
-                <div>
-                  <div
-                    style={{
-                      fontSize: '11px',
-                      fontWeight: 700,
-                      color: proj.accent,
-                      marginBottom: '10px',
-                    }}
-                  >
-                    {proj.metric}
-                  </div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                    {proj.stack.map((tech) => (
-                      <span
-                        key={tech}
-                        style={{
-                          fontSize: '10px',
-                          padding: '2px 7px',
-                          background: 'rgba(255,255,255,0.07)',
-                          color: '#f3e8ff',
-                        }}
-                      >
-                        {tech}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              </article>
-            ))}
+            <img
+              src="/art/crt-tv.jpg"
+              alt="Vintage portable CRT television"
+              style={{
+                width: 'min(82vw, 960px)',
+                maxHeight: '72vh',
+                objectFit: 'contain',
+                display: 'block',
+              }}
+            />
+            <button
+              type="button"
+              onClick={skipTvIntro}
+              style={{
+                marginTop: '14px',
+                background: 'rgba(13, 13, 15, 0.85)',
+                border: '1px solid rgba(216,177,109,0.5)',
+                color: '#d8b16d',
+                padding: '8px 18px',
+                fontSize: '10.5px',
+                fontWeight: 700,
+                letterSpacing: '0.16em',
+              }}
+            >
+              ▸▸ SKIP THE FILM
+            </button>
           </div>
 
-          {/* Telemetry Symbol Streams */}
+          {/* Phase B: Full-Bleed HR-OS_v3.1 (exact aesthetic of final_step_117.png!) */}
           <div
             style={{
-              textAlign: 'center',
-              fontSize: '12px',
-              color: '#c084fc',
-              letterSpacing: '0.28em',
-              marginBottom: '26px',
-              overflow: 'hidden',
-              whiteSpace: 'nowrap',
+              position: 'absolute',
+              inset: 0,
+              opacity: osOpacity,
+              pointerEvents: inOs ? 'auto' : 'none',
+              background: '#172736',
             }}
           >
-            10101010 ∿∿∿ ◇◇◇ 10101010 ∿∿∿ ◇◇◇ 10101010 ∿∿∿ ◇◇◇
-          </div>
-
-          <p
-            style={{
-              textAlign: 'center',
-              fontFamily: 'var(--font-serif)',
-              fontSize: 'clamp(20px, 3vw, 30px)',
-              color: '#ffffff',
-              margin: '0 auto 32px',
-              maxWidth: '720px',
-            }}
-          >
-            and while making all of this, I started{' '}
-            <span style={{ color: 'var(--amber)', fontStyle: 'italic' }}>falling in love</span> with
-            making latency disappear.
-          </p>
-
-          {/* Tactile JOURNEY.MD Folder + Polaroid Milestones */}
-          <div
-            style={{
-              maxWidth: '880px',
-              margin: '0 auto',
-              background: '#e8dcc8',
-              color: '#1b1815',
-              borderTop: '10px solid #e06c50',
-              padding: '22px',
-              boxShadow: '0 22px 60px rgba(0,0,0,0.6)',
-            }}
-          >
+            <img
+              src="/art/os-hand.jpg"
+              alt="Atmospheric silhouetted hand touching geometric supply-chain network nodes"
+              style={{
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                display: 'block',
+                opacity: 0.9,
+              }}
+            />
             <div
               style={{
+                position: 'absolute',
+                inset: 0,
+                background:
+                  'linear-gradient(90deg, rgba(16,28,40,0.4) 0%, rgba(16,28,40,0.28) 50%, rgba(11,18,27,0.72) 100%)',
+              }}
+            />
+
+            {/* Top OS Bar */}
+            <div
+              style={{
+                position: 'absolute',
+                top: '44px',
+                left: '34px',
+                right: '34px',
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
-                borderBottom: '1px solid rgba(0,0,0,0.15)',
-                paddingBottom: '12px',
-                marginBottom: journeyOpen ? '20px' : '0',
+                fontSize: '10px',
+                letterSpacing: '0.16em',
+                color: 'rgba(226,232,240,0.78)',
               }}
             >
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontWeight: 800 }}>
-                <FolderOpen size={18} color="#e06c50" />
-                <span>JOURNEY.MD</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                <span style={{ color: '#f87171', fontWeight: 700 }}>● REC</span>
+                <span>SPECIMEN_0{activeOsIdx + 1} OF 03</span>
+                <span style={{ fontFamily: 'var(--font-devanagari)', color: '#5eead4', fontSize: '12px' }}>
+                  पोर्टफोलियो
+                </span>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  soundEngine.playClick(560);
-                  setJourneyOpen((v) => !v);
-                }}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <span>HR-OS_v3.1</span>
+                <div style={{ display: 'flex', gap: '2px' }}>
+                  {[0, 1, 2, 3, 4].map((b) => (
+                    <span
+                      key={b}
+                      style={{
+                        width: '7px',
+                        height: '10px',
+                        background: b < 4 ? '#4ade80' : 'rgba(255,255,255,0.2)',
+                      }}
+                    />
+                  ))}
+                </div>
+                <span style={{ marginLeft: '10px' }}>PLAY ▸</span>
+              </div>
+            </div>
+
+            {/* Right-Aligned Floating Editorial Prose (NO boxed card!) */}
+            <div
+              style={{
+                position: 'absolute',
+                right: 'clamp(28px, 6vw, 84px)',
+                top: '22%',
+                maxWidth: '470px',
+                textAlign: 'right',
+              }}
+            >
+              <div
                 style={{
-                  background: '#1b1815',
-                  color: '#e8dcc8',
-                  border: 'none',
-                  padding: '5px 12px',
+                  fontSize: '10px',
+                  color: '#4ade80',
+                  letterSpacing: '0.18em',
+                  marginBottom: '12px',
+                }}
+              >
+                {EXPERIENCE[0].company.toUpperCase()} · {EXPERIENCE[0].period.toUpperCase()}
+              </div>
+              <p
+                style={{
+                  margin: 0,
+                  fontSize: 'clamp(17px, 1.85vw, 24px)',
+                  lineHeight: 1.55,
+                  color: '#f1f5f9',
+                  fontFamily: 'var(--font-mono)',
+                  textShadow: '0 2px 18px rgba(0,0,0,0.85)',
+                }}
+              >
+                {currentOs.before}
+                <span style={{ color: '#38bdf8', textShadow: '0 0 12px rgba(56,189,248,0.55)' }}>
+                  {currentOs.hi1}
+                </span>
+                {currentOs.mid}
+                <span style={{ color: '#ffd966', textShadow: '0 0 12px rgba(255,217,102,0.55)' }}>
+                  {currentOs.hi2}
+                </span>
+                {currentOs.after}
+              </p>
+              <div
+                style={{
+                  marginTop: '18px',
                   fontSize: '11px',
+                  color: '#4ade80',
+                  letterSpacing: '0.14em',
                   fontWeight: 700,
                 }}
               >
-                {journeyOpen ? '▾ CLOSE' : '▸ OPEN'}
-              </button>
+                {currentOs.metric}
+              </div>
             </div>
 
-            {journeyOpen && (
+            {/* Bottom-Left Specimen Switcher Rail */}
+            <div
+              style={{
+                position: 'absolute',
+                left: '34px',
+                bottom: '68px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '8px',
+              }}
+            >
+              {OS_SPECIMENS.map((spec, idx) => {
+                const active = idx === activeOsIdx;
+                return (
+                  <button
+                    key={spec.id}
+                    type="button"
+                    onClick={() => {
+                      soundEngine.playClick(600);
+                      setActiveOsIdx(idx);
+                    }}
+                    style={{
+                      background: 'transparent',
+                      border: 'none',
+                      textAlign: 'left',
+                      padding: '2px 0',
+                      fontSize: '11px',
+                      letterSpacing: '0.14em',
+                      color: active ? '#4ade80' : 'rgba(226,232,240,0.42)',
+                      fontWeight: active ? 700 : 400,
+                    }}
+                  >
+                    {active ? '▶ ' : '  '}
+                    {spec.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Bottom Edge Telemetry */}
+            <div
+              style={{
+                position: 'absolute',
+                bottom: '20px',
+                left: '34px',
+                right: '34px',
+                display: 'flex',
+                justifyContent: 'space-between',
+                fontSize: '10px',
+                letterSpacing: '0.16em',
+                color: 'rgba(148,163,184,0.8)',
+              }}
+            >
+              <span>SYSTEM 001 · INITIATE SEQUENCE &gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;</span>
+              <span style={{ color: '#4ade80', fontVariantNumeric: 'tabular-nums' }}>
+                {currentOs.timecode}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* =================================================================
+          SCENE 2 — FULL-BLEED 50/50 POSTER GALLERY & COBALT BLUEPRINT
+         ================================================================= */}
+      <div id="ch-02" ref={runway2Ref} className="pinned-runway" style={{ height: '220vh' }}>
+        <div
+          className="pinned-viewport"
+          style={{ display: 'grid', gridTemplateColumns: '1fr 1fr' }}
+        >
+          {/* Left 50%: Counter-Scrolling Matte Poster Gallery */}
+          <PosterGallery scrollProgress={p2} />
+
+          {/* Right 50%: Full-Bleed Cobalt Blueprint Paper */}
+          <div
+            className="blueprint-paper"
+            style={{
+              height: '100%',
+              padding: '64px 44px 48px',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              color: '#ffffff',
+              position: 'relative',
+              borderLeft: '1px solid rgba(255,255,255,0.2)',
+            }}
+          >
+            <div>
+              <div
+                style={{
+                  fontSize: '10px',
+                  letterSpacing: '0.2em',
+                  color: '#bfdbfe',
+                  marginBottom: '18px',
+                  paddingBottom: '10px',
+                  borderBottom: '1px solid rgba(255,255,255,0.22)',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                }}
+              >
+                <span>VIT VELLORE · 2022–2026</span>
+                <span>GPA 8.41</span>
+              </div>
+
+              <h2
+                style={{
+                  margin: '0 0 28px 0',
+                  fontFamily: 'var(--font-pixel)',
+                  fontSize: 'clamp(22px, 2.7vw, 36px)',
+                  lineHeight: 1.12,
+                  color: '#ffffff',
+                }}
+              >
+                I GOT INTO AI
+                <br />
+                THROUGH SYSTEMS.
+              </h2>
+
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))',
-                  gap: '16px',
+                  gridTemplateColumns: '1.1fr 0.9fr',
+                  gap: '24px',
+                  alignItems: 'start',
                 }}
               >
-                {JOURNEY_MILESTONES.map((m) => (
-                  <div
-                    key={m.tag}
-                    style={{
-                      background: '#ffffff',
-                      padding: '12px 12px 16px',
-                      boxShadow: '0 8px 18px rgba(0,0,0,0.18)',
-                      transform: `rotate(${m.rotate})`,
-                    }}
-                  >
-                    <div
-                      style={{
-                        background: '#141414',
-                        color: 'var(--amber)',
-                        padding: '18px 10px',
-                        fontFamily: 'var(--font-pixel)',
-                        fontSize: '11px',
-                        marginBottom: '10px',
-                        textAlign: 'center',
-                      }}
-                    >
-                      {m.year}
-                      <div style={{ color: '#fff', fontSize: '10px', marginTop: '4px' }}>{m.tag}</div>
-                    </div>
-                    <div style={{ fontSize: '11px', lineHeight: 1.5, color: '#27272a' }}>{m.note}</div>
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: '12.5px',
+                    lineHeight: 1.72,
+                    color: '#dbeafe',
+                    maxWidth: '34ch',
+                  }}
+                >
+                  Everyone obsesses over prompts. I went the opposite direction — studying{' '}
+                  <strong>how pipelines fail</strong>, how SQL scans slow to a crawl, and why
+                  multi-step agents stall on 30 tok/s APIs.
+                  <br />
+                  <br />
+                  Along the way: an <strong>IEEE Xplore paper</strong> (91% SARC), Microsoft{' '}
+                  <strong>DP-700</strong>, and the Credly-verified{' '}
+                  <strong>Nebius Agentic AI Builder</strong> credential.
+                </p>
+
+                {/* Genuine SVG DIAGRAM_26-A Schematic */}
+                <div
+                  style={{
+                    border: '1px dashed rgba(255,255,255,0.48)',
+                    padding: '12px',
+                    background: 'rgba(10, 26, 62, 0.35)',
+                  }}
+                >
+                  <div style={{ fontSize: '8px', letterSpacing: '0.16em', color: '#93c5fd', marginBottom: '6px' }}>
+                    DIAGRAM_26-A // GRID REF
                   </div>
-                ))}
+                  <svg viewBox="0 0 180 140" style={{ width: '100%', display: 'block' }} aria-hidden="true">
+                    <ellipse cx="90" cy="70" rx="76" ry="42" fill="none" stroke="rgba(255,255,255,0.55)" strokeWidth="0.9" />
+                    <ellipse cx="90" cy="70" rx="52" ry="30" fill="none" stroke="rgba(147,197,253,0.75)" strokeWidth="0.9" strokeDasharray="3 3" />
+                    <ellipse cx="90" cy="70" rx="26" ry="52" fill="none" stroke="rgba(255,255,255,0.4)" strokeWidth="0.8" />
+                    <line x1="6" y1="70" x2="174" y2="70" stroke="rgba(255,255,255,0.35)" strokeWidth="0.7" />
+                    <line x1="90" y1="8" x2="90" y2="132" stroke="rgba(255,255,255,0.35)" strokeWidth="0.7" />
+                    <circle cx="90" cy="70" r="4" fill="#ffd966" />
+                    <circle cx="142" cy="54" r="3" fill="#4ade80" />
+                    <circle cx="46" cy="86" r="3" fill="#38bdf8" />
+                    <text x="10" y="132" fill="rgba(255,255,255,0.65)" fontSize="7" fontFamily="monospace">
+                      SEC-01 · LAKEHOUSE ⇄ AGENTS
+                    </text>
+                  </svg>
+                </div>
               </div>
-            )}
+            </div>
+
+            {/* Verified Credential Footer Row */}
+            <div
+              style={{
+                borderTop: '1px solid rgba(255,255,255,0.22)',
+                paddingTop: '14px',
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: '16px',
+                fontSize: '10.5px',
+                letterSpacing: '0.08em',
+              }}
+            >
+              {CERTIFICATIONS.map((c) => (
+                <a
+                  key={c.code}
+                  href={c.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{ color: '#e0f2fe', textDecoration: 'underline' }}
+                >
+                  {c.issuer} {c.code} ↗
+                </a>
+              ))}
+              <a
+                href={PUBLICATIONS[0].url}
+                target="_blank"
+                rel="noreferrer"
+                style={{ color: '#ffd966', textDecoration: 'underline' }}
+              >
+                IEEE Doc {PUBLICATIONS[0].docId} ↗
+              </a>
+            </div>
           </div>
         </div>
-      </section>
+      </div>
 
-      {/* ============================================================
-          CH 04 — MEMORY COMPACTION (CTX 097–100)
-         ============================================================ */}
+      {/* =================================================================
+          SCENE 3 — MOVEMENT II: FULL-BLEED VIOLET PROJECT CINEMA
+         ================================================================= */}
+      <div id="ch-03" ref={runway3Ref} className="pinned-runway" style={{ height: '380vh' }}>
+        <div className="pinned-viewport violet-stage" style={{ position: 'sticky' }}>
+          {/* Vertical Left-Edge Binary Telemetry Rail */}
+          <div
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              left: '14px',
+              top: 0,
+              bottom: 0,
+              width: '20px',
+              overflow: 'hidden',
+              pointerEvents: 'none',
+              fontSize: '9px',
+              lineHeight: '18px',
+              color: 'rgba(192, 132, 252, 0.32)',
+              textAlign: 'center',
+            }}
+          >
+            <div className="vertical-telemetry">
+              {Array.from({ length: 80 }, (_, i) => (
+                <div key={i}>{i % 7 === 0 ? '◇' : i % 5 === 0 ? '∿' : i % 2}</div>
+              ))}
+            </div>
+          </div>
+
+          <ProjectShowcaseStage
+            slide={SHOWCASE_SLIDES[activeProjectIdx]}
+            activeIndex={activeProjectIdx}
+            onSelectIndex={jumpToProjectSlide}
+          />
+        </div>
+      </div>
+
+      {/* =================================================================
+          SCENE 4 — JOURNEY.MD TACTILE LINEN FOLDER & PEEKING POLAROIDS
+         ================================================================= */}
       <section
-        id="ch-04"
         style={{
-          padding: '64px 20px',
-          background: compacted
-            ? 'radial-gradient(circle at center, #e5e7eb 0%, #cbd5e1 100%)'
-            : 'linear-gradient(180deg, #1b1f24 0%, #0f1419 100%)',
-          color: compacted ? '#111827' : '#eae6df',
-          borderBottom: '1px solid var(--hairline)',
+          minHeight: '100vh',
+          width: '100%',
+          background: 'radial-gradient(ellipse at 50% 60%, #2f1458 0%, #14082a 60%, #090512 100%)',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '80px 24px 64px',
           position: 'relative',
           overflow: 'hidden',
-          transition: 'background 0.4s ease',
         }}
       >
-        {/* Subtle floating signal tags */}
+        {/* Subtle giant background typography watermark */}
         <div
+          aria-hidden="true"
           style={{
-            maxWidth: '920px',
-            margin: '0 auto',
-            textAlign: 'center',
-            position: 'relative',
-            zIndex: 2,
+            position: 'absolute',
+            fontFamily: 'var(--font-pixel)',
+            fontSize: 'clamp(64px, 14vw, 190px)',
+            color: 'rgba(255,255,255,0.03)',
+            whiteSpace: 'nowrap',
+            pointerEvents: 'none',
+            top: '18%',
           }}
         >
-          <div
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px',
-              fontSize: '11px',
-              color: compacted ? '#0f172a' : '#4ade80',
-              border: `1px solid ${compacted ? '#334155' : '#4ade80'}`,
-              padding: '4px 10px',
-              marginBottom: '20px',
-            }}
-          >
-            <Sparkles size={13} />
-            <span>CH 99 // CTX: COMPACTING SYSTEM MEMORY</span>
-          </div>
+          SHIP · MEASURE · REPEAT
+        </div>
 
+        <h2
+          style={{
+            position: 'relative',
+            zIndex: 3,
+            textAlign: 'center',
+            fontFamily: 'var(--font-serif)',
+            fontSize: 'clamp(28px, 4.6vw, 58px)',
+            lineHeight: 1.12,
+            color: '#f5efe2',
+            maxWidth: '780px',
+            margin: '0 0 180px 0',
+          }}
+        >
+          and while making all of this, I started{' '}
+          <span style={{ color: '#ffd966', fontStyle: 'italic' }}>falling in love</span> with
+          making latency disappear.
+        </h2>
+
+        {/* Tactile Folder + Peeking Photographic Polaroids */}
+        <div style={{ position: 'relative', width: 'min(90vw, 450px)', height: '270px', zIndex: 4 }}>
+          {/* Polaroids tucking physically behind the top lip */}
+          {POLAROID_STACK.map((pol) => (
+            <div
+              key={pol.caption}
+              style={{
+                position: 'absolute',
+                left: '50%',
+                top: 0,
+                width: '175px',
+                background: '#f8f5ee',
+                padding: '9px 9px 14px',
+                boxShadow: '0 14px 36px rgba(0,0,0,0.6)',
+                transform: folderOpen
+                  ? `translate(calc(-50% + ${pol.offsetX}), ${pol.offsetY}) rotate(${pol.rot})`
+                  : 'translate(-50%, 24px) rotate(0deg)',
+                opacity: folderOpen ? 1 : 0.3,
+                transition: 'transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease',
+                zIndex: 1,
+                color: '#18181b',
+              }}
+            >
+              <img
+                src={pol.src}
+                alt={pol.caption}
+                style={{ width: '100%', aspectRatio: '1 / 1', objectFit: 'cover', display: 'block' }}
+              />
+              <div style={{ fontSize: '9px', fontWeight: 700, marginTop: '7px', letterSpacing: '0.06em' }}>
+                {pol.caption}
+              </div>
+              <div style={{ fontSize: '8px', color: '#52525b', marginTop: '2px' }}>{pol.sub}</div>
+            </div>
+          ))}
+
+          {/* Manila Folder Tab */}
           <div
-            className={compacted ? '' : 'animate-vortex'}
             style={{
-              width: '120px',
-              height: '120px',
-              margin: '0 auto 24px',
-              borderRadius: '999px',
-              border: compacted ? '3px solid #0f172a' : '2px dashed var(--amber)',
+              position: 'absolute',
+              top: '-22px',
+              left: '0',
+              width: '148px',
+              height: '24px',
+              background: '#e06c50',
+              borderRadius: '6px 10px 0 0',
+              zIndex: 2,
               display: 'flex',
               alignItems: 'center',
-              justifyContent: 'center',
-              fontFamily: 'var(--font-pixel)',
-              fontSize: '18px',
-              color: compacted ? '#0f172a' : '#4ade80',
-              background: compacted
-                ? 'rgba(15, 23, 42, 0.08)'
-                : 'radial-gradient(circle, rgba(74,222,128,0.22), rgba(242,183,5,0.08), transparent)',
+              paddingLeft: '14px',
+              fontSize: '9px',
+              fontWeight: 800,
+              color: '#18110e',
+              letterSpacing: '0.12em',
             }}
           >
-            {compacted ? 'SIGNAL' : 'CTX 099'}
+            ARCHIVE // 2026
           </div>
 
-          <h2
-            style={{
-              margin: '0 auto 14px',
-              maxWidth: '680px',
-              fontFamily: 'var(--font-serif)',
-              fontSize: 'clamp(22px, 3.6vw, 36px)',
-              lineHeight: 1.25,
-            }}
-          >
-            this might be a lot of metrics. so let&apos;s fix that with one clear signal.
-          </h2>
-
-          <p
-            style={{
-              margin: '0 auto 24px',
-              maxWidth: '600px',
-              fontSize: '12px',
-              opacity: 0.85,
-              lineHeight: 1.65,
-            }}
-          >
-            92.6% OTIF · &lt;12ms DuckDB · 250+ tok/s Nebius Inference · 10M+ Lakehouse Rows ·
-            $1.2M+ Protected · 91% IEEE SARC
-          </p>
-
+          {/* Front Linen Folder Pocket */}
           <button
             type="button"
             onClick={() => {
-              soundEngine.playChannelStatic();
-              setCompacted((v) => !v);
+              soundEngine.playClick(520);
+              setFolderOpen((v) => !v);
             }}
+            className="linen-folder"
             style={{
-              background: compacted ? '#0f172a' : 'var(--amber)',
-              color: compacted ? '#ffffff' : '#0d0d0d',
-              border: 'none',
-              padding: '10px 18px',
-              fontWeight: 800,
-              fontSize: '11px',
-              letterSpacing: '0.08em',
+              position: 'relative',
+              zIndex: 3,
+              width: '100%',
+              height: '100%',
+              border: '1px solid rgba(255,255,255,0.28)',
+              boxShadow: '0 26px 70px rgba(0,0,0,0.75)',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '12px',
+              color: '#1f1b16',
             }}
           >
-            {compacted ? '↺ RESTORE DARK CRT' : '⚡ COMPACT CONTEXT MEMORY'}
+            <FolderOpen size={28} color="#e06c50" />
+            <div style={{ fontFamily: 'var(--font-pixel)', fontSize: '20px', letterSpacing: '0.06em' }}>
+              JOURNEY.MD
+            </div>
+            <div
+              style={{
+                fontSize: '10px',
+                fontWeight: 700,
+                letterSpacing: '0.16em',
+                padding: '4px 12px',
+                border: '1px solid rgba(31,27,22,0.45)',
+              }}
+            >
+              {folderOpen ? '▾ CLOSE FOLDER' : '▸ OPEN FOLDER'}
+            </div>
           </button>
         </div>
       </section>
 
-      {/* ============================================================
-          CH 05 — MOVEMENT III: DITHERED ENERGY SCOPE ("THE LESSON AND THE SIGNAL")
-         ============================================================ */}
+      {/* =================================================================
+          SCENE 5 — CLIMAX: CRACKED CRT (CTX 098) → 3D PARTICLE VORTEX
+         ================================================================= */}
+      <div id="ch-04" ref={runway5Ref} className="pinned-runway" style={{ height: '220vh' }}>
+        <div className="pinned-viewport">
+          <CrackVortexCanvas progress={p5} />
+        </div>
+      </div>
+
+      {/* =================================================================
+          SCENE 6 — MOVEMENT IIIA: EDITORIAL SERIF BLOOM
+         ================================================================= */}
       <section
-        id="ch-05"
         style={{
-          padding: '56px 20px',
-          background: '#08090c',
-          borderBottom: '1px solid var(--hairline)',
+          height: '100vh',
+          width: '100%',
+          background: '#07080a',
+          position: 'relative',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          overflow: 'hidden',
         }}
       >
-        <div style={{ maxWidth: '1020px', margin: '0 auto' }}>
-          <div
+        {/* Soft Multi-Stop Amber/Emerald Atmospheric Bloom */}
+        <div
+          className="animate-bloom"
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            width: 'min(76vw, 760px)',
+            height: 'min(76vw, 760px)',
+            borderRadius: '999px',
+            background:
+              'radial-gradient(circle, rgba(216,177,109,0.28) 0%, rgba(74,222,128,0.12) 38%, rgba(7,8,10,0) 70%)',
+            filter: 'blur(18px)',
+          }}
+        />
+
+        {/* Delicate Rotating 1px Orbital Ellipses */}
+        <svg
+          viewBox="0 0 600 600"
+          aria-hidden="true"
+          className="animate-orbit-slow"
+          style={{ position: 'absolute', width: 'min(80vw, 620px)', height: 'min(80vw, 620px)', opacity: 0.4 }}
+        >
+          <ellipse cx="300" cy="300" rx="270" ry="120" fill="none" stroke="#d8b16d" strokeWidth="1" />
+        </svg>
+        <svg
+          viewBox="0 0 600 600"
+          aria-hidden="true"
+          className="animate-orbit-rev"
+          style={{ position: 'absolute', width: 'min(80vw, 560px)', height: 'min(80vw, 560px)', opacity: 0.35 }}
+        >
+          <ellipse cx="300" cy="300" rx="115" ry="260" fill="none" stroke="#c4d9a0" strokeWidth="1" />
+        </svg>
+
+        <div style={{ position: 'relative', zIndex: 2, textAlign: 'center', padding: '0 24px' }}>
+          <div style={{ fontSize: '10px', color: 'var(--amber)', letterSpacing: '0.22em', marginBottom: '16px' }}>
+            MOVEMENT III · THE LESSON
+          </div>
+          <h2
             style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'flex-end',
-              marginBottom: '16px',
-              flexWrap: 'wrap',
-              gap: '10px',
+              margin: 0,
+              fontFamily: 'var(--font-serif)',
+              fontSize: 'clamp(44px, 7.6vw, 96px)',
+              lineHeight: 0.98,
+              color: '#f5efe2',
+              letterSpacing: '-0.02em',
             }}
           >
-            <div>
-              <div style={{ fontSize: '11px', color: 'var(--cyan)', letterSpacing: '0.12em' }}>
-                CH 05 // MOVEMENT III · THE LESSON AND THE SIGNAL
-              </div>
-              <h2
-                style={{
-                  margin: '6px 0 0',
-                  fontFamily: 'var(--font-serif)',
-                  fontSize: 'clamp(22px, 3vw, 32px)',
-                  color: '#ffffff',
-                }}
-              >
-                turn raw operational noise into real-time signal.
-              </h2>
-            </div>
-            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-              HOVER OR CLICK SCOPE FOR OVERDRIVE
-            </span>
-          </div>
-
-          <DitherBeamCanvas />
+            start small.
+            <br />
+            <span style={{ fontStyle: 'italic', color: '#ffd966' }}>watch it scale.</span>
+          </h2>
         </div>
       </section>
 
-      {/* ============================================================
-          CH 06 — DITHERED ARCADE FOOTER
-         ============================================================ */}
+      {/* =================================================================
+          SCENE 7 — MOVEMENT IIIB: PRECISION HAIRLINE CONVERGENCE SCOPE
+         ================================================================= */}
+      <section
+        id="ch-05"
+        style={{
+          height: '100vh',
+          width: '100%',
+          background: '#060709',
+          position: 'relative',
+        }}
+      >
+        <DitherBeamCanvas />
+      </section>
+
+      {/* =================================================================
+          SCENE 8 — CH 06 FULL-BLEED TWILIGHT PIXEL ARCADE FOOTER DIORAMA
+         ================================================================= */}
       <footer
         id="footer-arcade"
         style={{
           position: 'relative',
-          minHeight: '490px',
-          padding: '48px 24px 86px',
+          height: '100vh',
+          minHeight: '720px',
+          width: '100%',
           overflow: 'hidden',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
+          padding: '56px 40px 64px',
         }}
       >
         <DitherFooterScene />
 
+        {/* Top-Left Credits + Staggered Glow-Bar Navigation Cascade */}
         <div
           style={{
             position: 'relative',
             zIndex: 5,
-            maxWidth: '1220px',
-            width: '100%',
-            margin: '0 auto',
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-            gap: '32px',
-            alignItems: 'center',
-          }}
-        >
-          {/* Left: Credits + Sleeping Pixel Cat ("Paws") */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
-            <div style={{ fontSize: '11px', lineHeight: 1.7 }}>
-              <div style={{ color: '#ffd447', fontWeight: 700, letterSpacing: '0.1em' }}>
-                WITH THANKS
-              </div>
-              <div style={{ color: '#f8fafc' }}>Vaighai Agro Products Ltd.</div>
-              <div style={{ color: '#f8fafc' }}>VIT · IEEE Xplore · Nebius Academy</div>
-            </div>
-
-            {/* Pixel Orange Cat */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <svg width="56" height="40" viewBox="0 0 14 10" aria-hidden="true">
-                <rect x="2" y="4" width="8" height="5" fill="#fb923c" />
-                <rect x="8" y="2" width="4" height="4" fill="#fb923c" />
-                <rect x="8" y="1" width="1" height="1" fill="#fb923c" />
-                <rect x="11" y="1" width="1" height="1" fill="#fb923c" />
-                <rect x="9" y="3" width="1" height="1" fill="#0f172a" />
-                <rect x="11" y="3" width="1" height="1" fill="#0f172a" />
-                <rect x="0" y="5" width="2" height="1" fill="#ea580c" />
-                <rect x="1" y="4" width="1" height="1" fill="#ea580c" />
-              </svg>
-              <span style={{ fontSize: '10px', color: '#fde68a' }}>
-                PAWS.SYS // ZZZ...
-              </span>
-            </div>
-          </div>
-
-          {/* Center: Interactive CH 06 ARCADE Cabinet */}
-          <div style={{ display: 'flex', justifyContent: 'center' }}>
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playChannelStatic();
-                navigate('/arcade');
-              }}
-              className="animate-float"
-              style={{
-                background: '#3d3325',
-                border: '3px solid #ffd447',
-                padding: '16px 22px',
-                color: '#ffd447',
-                textAlign: 'center',
-                boxShadow: '0 18px 40px rgba(0,0,0,0.75)',
-              }}
-            >
-              <div
-                style={{
-                  background: '#090d16',
-                  border: '2px solid #94a3b8',
-                  padding: '16px 20px',
-                  marginBottom: '12px',
-                  fontFamily: 'var(--font-pixel)',
-                  fontSize: '13px',
-                }}
-              >
-                CH 06 ARCADE
-                <div style={{ fontSize: '10px', color: '#4ade80', marginTop: '6px' }}>
-                  ▶ PLAY TOKEN ROUTER
-                </div>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'center', gap: '16px' }}>
-                <span style={{ width: '10px', height: '10px', borderRadius: '999px', background: '#ef4444' }} />
-                <span style={{ width: '10px', height: '10px', borderRadius: '999px', background: '#38bdf8' }} />
-                <span style={{ width: '10px', height: '10px', borderRadius: '999px', background: '#4ade80' }} />
-              </div>
-            </button>
-          </div>
-
-          {/* Right: Staggered Bright Yellow Sign-Off Links */}
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'flex-end',
-              gap: '7px',
-              fontSize: '13px',
-              fontWeight: 700,
-            }}
-          >
-            {[
-              { label: 'email', href: `mailto:${PROFILE.contacts.email}`, offset: '0px' },
-              { label: 'github', href: PROFILE.contacts.github, offset: '24px' },
-              { label: 'linkedin', href: PROFILE.contacts.linkedin, offset: '8px' },
-              { label: 'ieee paper', href: PUBLICATIONS[0].url, offset: '32px' },
-              { label: 'credly badge', href: CERTIFICATIONS[1].url, offset: '12px' },
-            ].map((item) => (
-              <a
-                key={item.label}
-                href={item.href}
-                target="_blank"
-                rel="noreferrer"
-                style={{
-                  color: '#fde047',
-                  marginRight: item.offset,
-                  textShadow: '0 0 12px rgba(253, 224, 71, 0.5)',
-                }}
-              >
-                {item.label} ↗
-              </a>
-            ))}
-            <Link
-              to="/resume"
-              style={{
-                color: '#fde047',
-                marginRight: '26px',
-                textShadow: '0 0 12px rgba(253, 224, 71, 0.5)',
-              }}
-            >
-              résumé ↗
-            </Link>
-            <Link
-              to="/minimal"
-              style={{
-                color: '#fde047',
-                marginRight: '6px',
-                textShadow: '0 0 12px rgba(253, 224, 71, 0.5)',
-              }}
-            >
-              /minimal →
-            </Link>
-            <button
-              type="button"
-              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                color: '#fde047',
-                fontWeight: 700,
-                fontSize: '13px',
-                padding: 0,
-                marginRight: '18px',
-                textShadow: '0 0 12px rgba(253, 224, 71, 0.5)',
-              }}
-            >
-              scroll to top ↑
-            </button>
-          </div>
-        </div>
-
-        {/* Bottom Display Signature */}
-        <div
-          style={{
-            position: 'relative',
-            zIndex: 5,
-            maxWidth: '1220px',
-            width: '100%',
-            margin: '36px auto 0',
             display: 'flex',
             justifyContent: 'space-between',
-            alignItems: 'flex-end',
+            alignItems: 'flex-start',
             flexWrap: 'wrap',
-            gap: '12px',
+            gap: '36px',
           }}
         >
-          <span style={{ fontSize: '11px', color: '#e2e8f0' }}>
-            {PROFILE.contacts.phone} · {PROFILE.contacts.email}
-          </span>
-          <div
+          <div style={{ fontSize: '10.5px', lineHeight: 1.8 }}>
+            <div style={{ color: '#ffe047', fontWeight: 700, letterSpacing: '0.16em' }}>
+              WITH THANKS
+            </div>
+            <div style={{ color: '#f8fafc' }}>Vaighai Agro Products Ltd.</div>
+            <div style={{ color: '#f8fafc' }}>VIT · IEEE Xplore · Nebius Academy</div>
+            <div style={{ color: '#cbd5e1', marginTop: '14px' }}>
+              {PROFILE.contacts.phone} · {PROFILE.contacts.email}
+            </div>
+          </div>
+
+          {/* Staggered Golden-Yellow Links with Vertical Light Bars */}
+          <nav
+            aria-label="Footer sign-off links"
             style={{
-              fontFamily: 'var(--font-serif)',
-              fontWeight: 700,
-              fontSize: 'clamp(28px, 5vw, 48px)',
-              color: '#fde047',
-              letterSpacing: '-0.03em',
-              lineHeight: 1,
+              display: 'grid',
+              gridTemplateColumns: 'repeat(3, auto)',
+              gap: '22px 44px',
+              alignItems: 'start',
+              marginRight: 'clamp(0px, 8vw, 120px)',
             }}
           >
-            HARDIK RAWAT.
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', marginTop: '0px' }}>
+              <a className="footer-glow-link" href={`mailto:${PROFILE.contacts.email}`}>
+                email
+              </a>
+              <a className="footer-glow-link" href={PROFILE.contacts.github} target="_blank" rel="noreferrer">
+                github
+              </a>
+              <a className="footer-glow-link" href={PROFILE.contacts.linkedin} target="_blank" rel="noreferrer">
+                linkedin
+              </a>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', marginTop: '28px' }}>
+              <a className="footer-glow-link" href={PUBLICATIONS[0].url} target="_blank" rel="noreferrer">
+                ieee paper
+              </a>
+              <a className="footer-glow-link" href={CERTIFICATIONS[1].url} target="_blank" rel="noreferrer">
+                credly
+              </a>
+              <Link className="footer-glow-link" to="/resume">
+                résumé
+              </Link>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', marginTop: '14px' }}>
+              <Link className="footer-glow-link" to="/arcade" onClick={() => soundEngine.playChannelStatic()}>
+                arcade
+              </Link>
+              <Link className="footer-glow-link" to="/minimal">
+                /minimal
+              </Link>
+              <button
+                type="button"
+                className="footer-glow-link"
+                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                style={{ background: 'transparent', border: 'none', textAlign: 'left' }}
+              >
+                top ↑
+              </button>
+            </div>
+          </nav>
+        </div>
+
+        {/* Bottom-Right Oversized Display Signature Nestled Over Clouds */}
+        <div
+          style={{
+            position: 'relative',
+            zIndex: 5,
+            display: 'flex',
+            justifyContent: 'flex-end',
+            alignItems: 'flex-end',
+            paddingRight: '10px',
+            paddingBottom: '8px',
+          }}
+        >
+          <div
+            style={{
+              fontFamily: 'var(--font-display-alt)',
+              fontSize: 'clamp(34px, 6.2vw, 76px)',
+              color: '#ffe047',
+              lineHeight: 0.92,
+              letterSpacing: '-0.02em',
+              textShadow:
+                '0 4px 28px rgba(0,0,0,0.45), -2px 0 rgba(255,60,120,0.35), 2px 0 rgba(60,220,255,0.35)',
+              textAlign: 'right',
+            }}
+          >
+            HARDIK
+            <br />
+            RAWAT.
           </div>
         </div>
       </footer>
 
-      {/* Bottom-Right Persistent Continued Indicator */}
-      {ctxPercent < 96 && (
-        <div
-          style={{
-            position: 'fixed',
-            right: '16px',
-            bottom: '16px',
-            zIndex: 50,
-            fontSize: '10px',
-            color: 'var(--text-muted)',
-            background: 'rgba(13, 13, 13, 0.85)',
-            border: '1px solid var(--hairline)',
-            padding: '4px 8px',
-            letterSpacing: '0.1em',
-            pointerEvents: 'none',
-          }}
-        >
-          continued ︾
-        </div>
-      )}
-
-      {/* Persistent Floating CTRL Menu */}
+      {/* Compact Collapsed CTRL Dock */}
       <CtrlDock
         soundOn={soundOn}
         onToggleSound={handleToggleSound}
